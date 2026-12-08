@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Motosiklet topluluğunun akışını ve yeni rotaları keşfet." />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Topluluk akışı</title>
+    <link rel="stylesheet" href="home.css" />
+    <script type="module" src="home.js"></script>
+  </head>
+  <body class="auth-pending">
+    <div class="auth-loading" id="auth-loading">Oturum kontrol ediliyor...</div>
+    <div class="app-layout" id="app">
+      <header class="topbar" id="top">
+        <a class="brand" href="index.html" aria-label="Yoldaş ana sayfa">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path d="M7 25.5 13.2 14h13.6L33 25.5H7Z" />
+              <path d="m15.4 14 4.6 11.5L24.6 14M10.2 20h19.6" />
+              <circle cx="10" cy="27.5" r="3.5" />
+              <circle cx="30" cy="27.5" r="3.5" />
+            </svg>
+          </span>
+          <span>yoldaş<span class="brand-period">.</span></span>
+        </a>
+
+        <label class="search-box">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="8.8" cy="8.8" r="5.8" />
+            <path d="m13.2 13.2 4 4" />
+          </svg>
+          <input id="feed-search" type="search" placeholder="Rota, sürücü veya motosiklet ara" />
+          <kbd>⌘ K</kbd>
+        </label>
+
+        <div class="top-actions">
+          <span class="top-location"><span></span> TÜRKİYE</span>
+          <div class="account-menu-container">
+            <button class="avatar avatar-small avatar-menu-toggle" type="button" data-account-menu-toggle aria-label="Hesap menüsünü aç" aria-expanded="false" aria-controls="account-menu">
+              <span data-avatar>Y</span>
+            </button>
+            <div class="account-menu" id="account-menu" role="group" aria-label="Hesap menüsü" hidden>
+              <div class="account-menu-user">
+                <strong data-user-name>Yoldaş sürücüsü</strong>
+                <small data-user-email></small>
+              </div>
+              <a class="account-menu-item" href="profile.html">Profilim</a>
+              <a class="account-menu-item" href="settings.html">Ayarlar</a>
+              <a class="account-menu-item" data-admin-only href="admin.html" hidden>Yönetim paneli</a>
+              <div class="account-menu-divider"></div>
+              <button class="account-menu-item account-menu-signout" type="button" data-signout>Çıkış yap</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <aside class="sidebar" aria-label="Ana menü">
+        <p class="nav-caption">MENÜ</p>
+        <nav class="side-nav">
+          <a class="nav-link active" href="index.html" aria-current="page" title="Akış">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v4H3zM3 11h6v5H3zM12 11h5v5h-5z" /></svg>
+            <span>Akış</span>
+          </a>
+          <a class="nav-link" href="routes.html" title="Rotalar">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="15" r="2" /><circle cx="15" cy="5" r="2" /><path d="M7 15c7 0 1-10 6-10" /></svg>
+            <span>Rotalar</span>
+          </a>
+          <a class="nav-link" href="communities.html" title="Topluluklar">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="7" r="3" /><circle cx="14" cy="8" r="2.5" /><path d="M2 17c0-3 2-5 5-5s5 2 5 5m1-4c2.8-.5 5 .9 5 3" /></svg>
+            <span>Topluluklar</span>
+          </a>
+        </nav>
+
+        <p class="nav-caption nav-caption-spaced">BENİM ALANIM</p>
+        <nav class="side-nav">
+          <a class="nav-link" href="my-routes.html" title="Rotalarım">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5c2-1 4-.5 7 .5s5 1.5 7 .5v10c-2 1-4 .5-7-.5s-5-1.5-7-.5z" /><path d="M10 5v10" /></svg>
+            <span>Rotalarım</span>
+          </a>
+          <a class="nav-link" href="garage.html" title="Garajım">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 8 8-5 8 5v9H2z" /><path d="M7 17v-6h6v6m-8-6h10" /></svg>
+            <span>Garajım</span>
+          </a>
+          <a class="nav-link" href="profile.html" title="Profilim">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6" r="3.2" /><path d="M3.5 17c0-3.5 2.5-5.5 6.5-5.5s6.5 2 6.5 5.5" /></svg>
+            <span>Profilim</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="sidebar-user">
+            <span class="avatar"><span data-avatar>Y</span></span>
+            <span class="sidebar-user-copy">
+              <strong data-user-name>Yoldaş sürücüsü</strong>
+              <small>Sürücü hesabı</small>
+            </span>
+          </div>
+          <button class="signout-button" id="signout" type="button" data-signout>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3H4v14h4m4-3 4-4-4-4m4 4H7" /></svg>
+            Çıkış yap
+          </button>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="main-column">
+          <section class="welcome-card" aria-labelledby="welcome-title">
+            <div class="welcome-copy">
+              <p class="eyebrow"><span></span> YOLDAŞ TOPLULUĞUNA HOŞ GELDİN</p>
+              <h1 id="welcome-title">Yol arkadaşların<br />burada<span>.</span></h1>
+              <p>Yeni rotalar keşfet, sürüş hikâyelerine göz at, yola birlikte çık.</p>
+              <a class="welcome-link" href="routes.html">Keşfe başla <span>↗</span></a>
+            </div>
+            <div class="welcome-art" aria-hidden="true">
+              <div class="sun"></div>
+              <div class="mountain mountain-back"></div>
+              <div class="mountain mountain-front"></div>
+              <svg viewBox="0 0 280 230" fill="none">
+                <path d="M126 238c25-52-12-71 15-111 24-37 74-31 70-79-2-20-10-33-4-53" stroke="#D8F36A" stroke-opacity=".14" stroke-width="85" />
+                <path d="M126 238c25-52-12-71 15-111 24-37 74-31 70-79-2-20-10-33-4-53" stroke="#D8F36A" stroke-opacity=".45" stroke-width="2" stroke-dasharray="7 9" />
+                <circle cx="207" cy="20" r="5" fill="#D8F36A" />
+              </svg>
+              <span class="art-label">ROTANI<br />KENDİN ÇİZ</span>
+            </div>
+          </section>
+
+          <section class="quick-actions" aria-label="Hızlı işlemler">
+            <button class="quick-action" id="open-post-composer" type="button">
+              <span class="quick-icon icon-post">✳</span>
+              <span><strong>Bir anını paylaş</strong><small>Fotoğraf veya hikâye</small></span>
+              <span class="quick-arrow">↗</span>
+            </button>
+            <a class="quick-action" href="routes.html">
+              <span class="quick-icon icon-route">↗</span>
+              <span><strong>Rota keşfet</strong><small>Yol seni çağırıyor</small></span>
+              <span class="quick-arrow">↗</span>
+            </a>
+            <a class="quick-action" href="communities.html">
+              <span class="quick-icon icon-group">◎</span>
+              <span><strong>Bir topluluk bul</strong><small>Birlikte daha güzel</small></span>
+              <span class="quick-arrow">↗</span>
+            </a>
+          </section>
+
+          <section class="quick-post-card" aria-label="Hızlı gönderi oluştur">
+            <div class="quick-post-heading">
+              <span class="avatar avatar-small"><span data-avatar>Y</span></span>
+              <div>
+                <strong>Yol arkadaşlarınla paylaş</strong>
+                <small>Gönderin topluluk akışında görünsün.</small>
+              </div>
+            </div>
+            <form id="quick-post-form">
+              <label class="sr-only" for="quick-post-caption">Hızlı gönderi metni</label>
+              <textarea id="quick-post-caption" maxlength="500" rows="2" placeholder="Bugünkü sürüşün nasıldı?"></textarea>
+              <p class="form-message" id="quick-post-message" role="status" aria-live="polite"></p>
+              <div class="quick-post-actions">
+                <button class="quick-post-media" id="quick-post-add-media" type="button">＋ Fotoğraf veya video ekle</button>
+                <button class="quick-post-submit" id="submit-quick-post" type="submit">Gönder</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="feed-section" id="feed" aria-labelledby="feed-title">
+            <div class="section-heading">
+              <div>
+                <p class="section-eyebrow">YOL ÜSTÜNDEN</p>
+                <h2 id="feed-title">Topluluk akışı</h2>
+              </div>
+              <button class="icon-button" type="button" aria-label="Akışı yenile" id="refresh-feed">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 7a6.5 6.5 0 0 0-11.2-2L3 7m0-4v4h4m-3 6a6.5 6.5 0 0 0 11.2 2L17 13m0 4v-4h-4" /></svg>
+              </button>
+            </div>
+            <div class="feed-tabs" role="tablist" aria-label="Akış filtreleri">
+              <button class="feed-tab selected" type="button" role="tab" aria-selected="true" data-filter="all">Senin için</button>
+              <button class="feed-tab" type="button" role="tab" aria-selected="false" data-filter="route">Rotalar</button>
+              <button class="feed-tab" type="button" role="tab" aria-selected="false" data-filter="bike">Motosikletler</button>
+            </div>
+            <p class="demo-banner">Topluluktan paylaşılan gönderi, rota ve garaj paylaşımları burada görünür.</p>
+
+            <div class="feed-list" id="feed-list">
+              <div class="shared-feed-posts" id="shared-feed-posts"></div>
+              <div class="shared-feed-posts" id="shared-route-posts"></div>
+            </div>
+            <p class="empty-state" id="empty-state" hidden>Bu filtrede henüz içerik yok.</p>
+          </section>
+        </div>
+
+        <aside class="right-column" aria-label="Topluluk özeti">
+          <section class="profile-card" id="profile">
+            <div class="profile-card-top">
+              <span class="profile-avatar"><span data-avatar>Y</span><i></i></span>
+              <span class="profile-identity"><strong data-user-name>Yoldaş sürücüsü</strong><small data-user-email></small></span>
+              <span class="profile-menu">···</span>
+            </div>
+            <div class="profile-stats">
+              <a href="profile.html"><strong>0</strong><span>Takipçi</span></a>
+              <a href="profile.html"><strong>0</strong><span>Takip</span></a>
+              <a href="garage.html"><strong id="garage-count">0</strong><span>Motosiklet</span></a>
+            </div>
+            <div class="profile-card-note">Profilini düzenle ve motosikletlerini garajına ekle.</div>
+            <a class="subtle-link" href="profile.html">Profilini düzenle <span>↗</span></a>
+          </section>
+
+          <section class="side-card route-card" id="routes">
+            <div class="side-card-heading">
+              <div><p class="section-eyebrow">KEŞFET</p><h2>Haftanın rotası</h2></div>
+              <span class="side-card-icon">⌁</span>
+            </div>
+            <div class="mini-map">
+              <svg viewBox="0 0 280 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <path d="M-10 97c42 2 42-49 90-44s39 37 85 12 54-41 119-35" stroke="#D8F36A" stroke-opacity=".18" stroke-width="22" fill="none" />
+                <path d="M-10 97c42 2 42-49 90-44s39 37 85 12 54-41 119-35" stroke="#D8F36A" stroke-width="2" stroke-dasharray="5 6" fill="none" />
+                <circle cx="80" cy="53" r="5" fill="#D8F36A" /><circle cx="225" cy="29" r="5" fill="#D8F36A" />
+                <path d="M0 20h280M0 65h280M40 0v120M155 0v120" stroke="#E4E7D7" stroke-opacity=".06" />
+              </svg>
+              <span class="mini-map-pin">SAPANCA → MAŞUKİYE</span>
+            </div>
+            <div class="route-card-copy"><strong>Orman içi kaçamak</strong><span>62 km <i>·</i> 1 sa 25 dk <i>·</i> Kolay</span></div>
+            <a class="text-link" href="#feed">Rotayı incele <span>↗</span></a>
+          </section>
+
+          <section class="side-card communities-card" id="groups">
+            <div class="side-card-heading">
+              <div><p class="section-eyebrow">BİRLİKTE DAHA GÜZEL</p><h2>Topluluklar</h2></div>
+              <a class="subtle-link" href="communities.html">Tümü</a>
+            </div>
+            <a class="community-row" href="communities.html">
+              <span class="community-mark mark-lime">K</span>
+              <span class="community-copy"><strong>Karadeniz Sürücüleri</strong><small>1.2 bin sürücü</small></span>
+              <span class="community-arrow">↗</span>
+            </a>
+            <a class="community-row" href="communities.html">
+              <span class="community-mark mark-orange">V</span>
+              <span class="community-copy"><strong>Virajın Peşinde</strong><small>846 sürücü</small></span>
+              <span class="community-arrow">↗</span>
+            </a>
+            <a class="community-row" href="communities.html">
+              <span class="community-mark mark-blue">T</span>
+              <span class="community-copy"><strong>Tur & Kamp</strong><small>532 sürücü</small></span>
+              <span class="community-arrow">↗</span>
+            </a>
+            <p class="demo-caption">Örnek topluluklar · yakında</p>
+          </section>
+
+          <section class="side-card garage-card" id="garage">
+            <div class="side-card-heading">
+              <div><p class="section-eyebrow">MAKİNE REHBERİ</p><h2>Garajını kur</h2></div>
+              <span class="side-card-icon">✳</span>
+            </div>
+            <p>Motosikletini profiline ekle, özelliklerini paylaş ve aynı modeli kullanan sürücülerle tanış.</p>
+            <a class="text-link" href="garage.html">Garajıma git <span>↗</span></a>
+          </section>
+
+          <section class="side-card garage-card" id="my-routes">
+            <div class="side-card-heading">
+              <div><p class="section-eyebrow">SIRADAKİ MACERA</p><h2>Rotalarım</h2></div>
+              <span class="side-card-icon">⌖</span>
+            </div>
+            <p>Rota planlama ve sürüş takibi özellikleri bu alana eklenecek.</p>
+            <a class="text-link" href="routes.html">Rotalara göz at <span>↗</span></a>
+          </section>
+
+          <footer class="home-footer">
+            <span>YOLDAŞ · YOLLAR BİZİ BİRLEŞTİRİR</span>
+            <a href="#top">Başa dön ↑</a>
+          </footer>
+        </aside>
+      </main>
+
+      <dialog class="post-composer" id="post-composer" aria-labelledby="post-composer-title">
+        <form id="post-form">
+          <div class="post-composer-heading">
+            <div>
+              <p class="section-eyebrow">TOPLULUK AKIŞI</p>
+              <h2 id="post-composer-title">Bir anını paylaş</h2>
+            </div>
+            <button class="icon-button" id="close-post-composer" type="button" aria-label="Paylaşım penceresini kapat">×</button>
+          </div>
+          <div class="field">
+            <label for="post-caption">Hikâyen</label>
+            <textarea id="post-caption" name="caption" maxlength="500" rows="5" placeholder="Sürüşünden, yolundan veya gününden bahset..."></textarea>
+          </div>
+          <label class="post-media-picker" for="post-media">
+            <input id="post-media" name="media" type="file" accept="image/*,video/mp4,video/webm" />
+            <span class="post-media-picker-icon" aria-hidden="true">＋</span>
+            <span><strong>Fotoğraf veya video ekle</strong><small>Fotoğraf otomatik JPEG'e çevrilip 9 MB altına sıkıştırılır / MP4, WebM · 50 MB'a kadar</small><small id="post-selected-file">Henüz dosya seçilmedi</small></span>
+          </label>
+          <div class="post-media-preview" id="post-media-preview" hidden></div>
+          <p class="form-message" id="post-message" role="status" aria-live="polite"></p>
+          <div class="post-composer-actions">
+            <button class="page-button page-button-secondary" id="cancel-post" type="button">Vazgeç</button>
+            <button class="page-button" id="submit-post" type="submit">Paylaş</button>
+          </div>
+        </form>
+      </dialog>
+
+      <nav class="mobile-nav" aria-label="Mobil menü">
+        <a class="mobile-link active" href="#feed" aria-current="page"><span>⌂</span>Akış</a>
+        <a class="mobile-link" href="routes.html"><span>⌁</span>Rotalar</a>
+        <a class="mobile-link" href="communities.html"><span>◎</span>Gruplar</a>
+        <a class="mobile-link" href="garage.html"><span>♧</span>Garajım</a>
+        <a class="mobile-link" href="profile.html"><span>♙</span>Profil</a>
+      </nav>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

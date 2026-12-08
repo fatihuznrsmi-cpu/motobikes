@@ -1,0 +1,476 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && (
+          request.auth.token.get('admin', false) == true
+          || (
+            request.auth.token.get('email', '') == 'officialfthuzun@gmail.com'
+            && request.auth.token.get('email_verified', false) == true
+          )
+        );
+    }
+
+    match /motorcycleModels/{modelId} {
+      function isValidModel() {
+        return request.resource.data.keys().hasOnly([
+            'brand',
+            'model',
+            'category',
+            'year',
+            'displacementCc',
+            'horsepower',
+            'description'
+          ])
+          && request.resource.data.keys().hasAll([
+            'brand',
+            'model',
+            'category',
+            'year',
+            'displacementCc',
+            'horsepower',
+            'description'
+          ])
+          && request.resource.data.brand is string
+          && request.resource.data.brand.size() > 0
+          && request.resource.data.brand.size() <= 50
+          && request.resource.data.model is string
+          && request.resource.data.model.size() > 0
+          && request.resource.data.model.size() <= 70
+          && request.resource.data.category is string
+          && request.resource.data.category.size() > 0
+          && request.resource.data.category.size() <= 50
+          && request.resource.data.year is int
+          && request.resource.data.year >= 1950
+          && request.resource.data.year <= 2035
+          && (
+            request.resource.data.displacementCc == null
+            || (
+              request.resource.data.displacementCc is int
+              && request.resource.data.displacementCc >= 50
+              && request.resource.data.displacementCc <= 3000
+            )
+          )
+          && (
+            request.resource.data.horsepower == null
+            || (
+              request.resource.data.horsepower is int
+              && request.resource.data.horsepower >= 1
+              && request.resource.data.horsepower <= 1000
+            )
+          )
+          && request.resource.data.description is string
+          && request.resource.data.description.size() > 0
+          && request.resource.data.description.size() <= 240;
+      }
+
+      allow read: if request.auth != null;
+      allow create, update: if isAdmin() && isValidModel();
+      allow delete: if isAdmin();
+    }
+
+    match /communities/{communityId} {
+      function isValidCommunity() {
+        return request.resource.data.keys().hasOnly([
+            'name',
+            'category',
+            'description'
+          ])
+          && request.resource.data.keys().hasAll([
+            'name',
+            'category',
+            'description'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.category is string
+          && request.resource.data.category.size() > 0
+          && request.resource.data.category.size() <= 50
+          && request.resource.data.description is string
+          && request.resource.data.description.size() > 0
+          && request.resource.data.description.size() <= 240;
+      }
+
+      allow read: if request.auth != null;
+      allow create, update: if isAdmin() && isValidCommunity();
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId}/motorcycles/{motorcycleId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      allow read, delete: if isOwner();
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly([
+          'brand',
+          'model',
+          'year',
+          'nickname',
+          'displacementCc',
+          'fuelType',
+          'odometer',
+          'odometerUnit',
+          'exteriorColor',
+          'interiorColor',
+          'vin',
+          'licensePlate',
+          'equipmentPackage',
+          'series',
+          'transmissionType',
+          'addedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'brand',
+          'model',
+          'year',
+          'nickname',
+          'displacementCc',
+          'fuelType',
+          'odometer',
+          'odometerUnit',
+          'exteriorColor',
+          'interiorColor',
+          'vin',
+          'licensePlate',
+          'equipmentPackage',
+          'series',
+          'transmissionType',
+          'addedAt'
+        ])
+        && request.resource.data.brand is string
+        && request.resource.data.brand.size() > 0
+        && request.resource.data.brand.size() <= 50
+        && request.resource.data.model is string
+        && request.resource.data.model.size() > 0
+        && request.resource.data.model.size() <= 70
+        && request.resource.data.year is int
+        && request.resource.data.year >= 1950
+        && request.resource.data.year <= 2035
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() <= 40
+        && (
+          request.resource.data.displacementCc == null
+          || (
+            request.resource.data.displacementCc is int
+            && request.resource.data.displacementCc >= 50
+            && request.resource.data.displacementCc <= 3000
+          )
+        )
+        && request.resource.data.fuelType is string
+        && request.resource.data.fuelType in [
+          'Benzinli',
+          'Dizel',
+          'Elektrik',
+          'Hibrit',
+          'LPG'
+        ]
+        && (
+          request.resource.data.odometer == null
+          || (
+            request.resource.data.odometer is int
+            && request.resource.data.odometer >= 0
+            && request.resource.data.odometer <= 2000000
+          )
+        )
+        && request.resource.data.odometerUnit is string
+        && request.resource.data.odometerUnit in ['km', 'mi']
+        && request.resource.data.exteriorColor is string
+        && request.resource.data.exteriorColor.size() <= 40
+        && request.resource.data.interiorColor is string
+        && request.resource.data.interiorColor.size() <= 40
+        && request.resource.data.vin is string
+        && request.resource.data.vin.size() <= 17
+        && request.resource.data.licensePlate is string
+        && request.resource.data.licensePlate.size() <= 15
+        && request.resource.data.equipmentPackage is string
+        && request.resource.data.equipmentPackage.size() <= 70
+        && request.resource.data.series is string
+        && request.resource.data.series.size() <= 50
+        && request.resource.data.transmissionType is string
+        && request.resource.data.transmissionType in [
+          '',
+          'Manuel',
+          'Otomatik',
+          'Yarı otomatik',
+          'CVT',
+          'DCT'
+        ]
+        && request.resource.data.addedAt == request.time;
+      allow update: if false;
+    }
+
+    match /posts/{postId} {
+      function isValidPost() {
+        return request.resource.data.keys().hasOnly([
+            'authorId',
+            'authorName',
+            'authorPhotoUrl',
+            'caption',
+            'mediaPath',
+            'mediaType',
+            'contentType',
+            'createdAt',
+            'postType'
+          ])
+          && request.resource.data.keys().hasAll([
+            'authorId',
+            'authorName',
+            'authorPhotoUrl',
+            'caption',
+            'mediaPath',
+            'mediaType',
+            'contentType',
+            'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 80
+          && (
+            request.resource.data.authorPhotoUrl == null
+            || (
+              request.resource.data.authorPhotoUrl is string
+              && request.resource.data.authorPhotoUrl.size() <= 2048
+            )
+          )
+          && request.resource.data.caption is string
+          && request.resource.data.caption.size() <= 500
+          && request.resource.data.createdAt == request.time
+          && (
+            !request.resource.data.keys().hasAny(['postType'])
+            || request.resource.data.postType in ['story', 'garage']
+          )
+          && (
+            (
+              request.resource.data.mediaPath == null
+              && request.resource.data.mediaType == null
+              && request.resource.data.contentType == null
+              && request.resource.data.caption.size() > 0
+            )
+            || (
+              request.resource.data.mediaPath is string
+              && request.resource.data.mediaPath
+                == 'posts/' + request.auth.uid + '/' + postId + '/media'
+              && (
+                (
+                  request.resource.data.mediaType == 'image'
+                  && request.resource.data.contentType in [
+                    'image/jpeg',
+                    'image/png',
+                    'image/webp'
+                  ]
+                )
+                || (
+                  request.resource.data.mediaType == 'video'
+                  && request.resource.data.contentType in [
+                    'video/mp4',
+                    'video/webm'
+                  ]
+                )
+              )
+            )
+          );
+      }
+
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && isValidPost();
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (resource.data.authorId == request.auth.uid || isAdmin());
+    }
+
+    match /routes/{routeId} {
+      function isValidRouteStop(stop) {
+        return stop is string && stop.size() > 0 && stop.size() <= 100;
+      }
+
+      function areRouteStopsValid(stops) {
+        return stops is list
+          && stops.size() <= 8
+          && (stops.size() <= 0 || isValidRouteStop(stops[0]))
+          && (stops.size() <= 1 || isValidRouteStop(stops[1]))
+          && (stops.size() <= 2 || isValidRouteStop(stops[2]))
+          && (stops.size() <= 3 || isValidRouteStop(stops[3]))
+          && (stops.size() <= 4 || isValidRouteStop(stops[4]))
+          && (stops.size() <= 5 || isValidRouteStop(stops[5]))
+          && (stops.size() <= 6 || isValidRouteStop(stops[6]))
+          && (stops.size() <= 7 || isValidRouteStop(stops[7]));
+      }
+
+      function isValidRoute() {
+        return request.resource.data.keys().hasOnly([
+            'ownerId',
+            'authorName',
+            'authorPhotoUrl',
+            'title',
+            'start',
+            'destination',
+            'stops',
+            'distanceKm',
+            'durationMinutes',
+            'departureAt',
+            'estimatedArrivalAt',
+            'difficulty',
+            'notes',
+            'isPublic',
+            'status',
+            'actualDistanceKm',
+            'actualDurationMinutes',
+            'completedAt',
+            'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'ownerId',
+            'authorName',
+            'authorPhotoUrl',
+            'title',
+            'start',
+            'destination',
+            'stops',
+            'distanceKm',
+            'durationMinutes',
+            'departureAt',
+            'estimatedArrivalAt',
+            'difficulty',
+            'notes',
+            'isPublic',
+            'status',
+            'actualDistanceKm',
+            'actualDurationMinutes',
+            'completedAt',
+            'createdAt'
+          ])
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 80
+          && (
+            request.resource.data.authorPhotoUrl == null
+            || (
+              request.resource.data.authorPhotoUrl is string
+              && request.resource.data.authorPhotoUrl.size() <= 2048
+            )
+          )
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 80
+          && request.resource.data.start is string
+          && request.resource.data.start.size() > 0
+          && request.resource.data.start.size() <= 100
+          && request.resource.data.destination is string
+          && request.resource.data.destination.size() > 0
+          && request.resource.data.destination.size() <= 100
+          && areRouteStopsValid(request.resource.data.stops)
+          && request.resource.data.distanceKm is number
+          && request.resource.data.distanceKm >= 0.1
+          && request.resource.data.distanceKm <= 20000
+          && request.resource.data.durationMinutes is int
+          && request.resource.data.durationMinutes >= 1
+          && request.resource.data.durationMinutes <= 100000
+          && request.resource.data.departureAt is timestamp
+          && request.resource.data.estimatedArrivalAt is timestamp
+          && request.resource.data.difficulty in ['Kolay', 'Orta', 'Zor']
+          && request.resource.data.notes is string
+          && request.resource.data.notes.size() <= 500
+          && request.resource.data.isPublic is bool
+          && request.resource.data.status == 'planned'
+          && request.resource.data.actualDistanceKm == null
+          && request.resource.data.actualDurationMinutes == null
+          && request.resource.data.completedAt == null
+          && request.resource.data.createdAt == request.time;
+      }
+
+      function isOwner() {
+        return request.auth != null && resource.data.ownerId == request.auth.uid;
+      }
+
+      function isCompletingRoute() {
+        return isOwner()
+          && resource.data.status == 'planned'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'actualDistanceKm',
+            'actualDurationMinutes',
+            'completedAt'
+          ])
+          && request.resource.data.status == 'completed'
+          && request.resource.data.completedAt == request.time
+          && (
+            (
+              request.resource.data.actualDistanceKm == null
+              && request.resource.data.actualDurationMinutes == null
+            )
+            || (
+              request.resource.data.actualDistanceKm is number
+              && request.resource.data.actualDistanceKm >= 0
+              && request.resource.data.actualDistanceKm <= 20000
+              && request.resource.data.actualDurationMinutes is int
+              && request.resource.data.actualDurationMinutes >= 1
+              && request.resource.data.actualDurationMinutes <= 100000
+            )
+          );
+      }
+
+      function isChangingVisibility() {
+        return isOwner()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPublic'])
+          && request.resource.data.isPublic is bool;
+      }
+
+      function isEditingSharedRoute() {
+        return isOwner()
+          && resource.data.isPublic == true
+          && resource.data.status == 'planned'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title',
+            'start',
+            'destination',
+            'stops',
+            'distanceKm',
+            'durationMinutes',
+            'departureAt',
+            'estimatedArrivalAt',
+            'difficulty',
+            'notes'
+          ])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 80
+          && request.resource.data.start is string
+          && request.resource.data.start.size() > 0
+          && request.resource.data.start.size() <= 100
+          && request.resource.data.destination is string
+          && request.resource.data.destination.size() > 0
+          && request.resource.data.destination.size() <= 100
+          && areRouteStopsValid(request.resource.data.stops)
+          && request.resource.data.distanceKm is number
+          && request.resource.data.distanceKm >= 0.1
+          && request.resource.data.distanceKm <= 20000
+          && request.resource.data.durationMinutes is int
+          && request.resource.data.durationMinutes >= 1
+          && request.resource.data.durationMinutes <= 100000
+          && request.resource.data.departureAt is timestamp
+          && request.resource.data.estimatedArrivalAt is timestamp
+          && request.resource.data.difficulty in ['Kolay', 'Orta', 'Zor']
+          && request.resource.data.notes is string
+          && request.resource.data.notes.size() <= 500;
+      }
+
+      allow read: if request.auth != null
+        && (
+          isAdmin()
+          || resource.data.isPublic == true
+          || resource.data.ownerId == request.auth.uid
+        );
+      allow create: if request.auth != null && isValidRoute();
+      allow update: if isCompletingRoute()
+        || isChangingVisibility()
+        || isEditingSharedRoute();
+      allow delete: if isOwner() || isAdmin();
+    }
+  }
+}

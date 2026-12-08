@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Rotalarım</title>
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="routes.js"></script>
+  </head>
+  <body class="auth-pending" data-page="my-routes">
+    <div class="auth-loading" id="auth-loading">Oturum kontrol ediliyor...</div>
+    <div class="app-layout" id="app">
+      <main class="content">
+        <div class="main-column">
+          <header class="page-intro">
+            <p class="section-eyebrow">KİŞİSEL SÜRÜŞ DEFTERİ</p>
+            <h1>Rotalarım</h1>
+            <p>Rota planla, toplulukla paylaş ve sürüşünü GPS ile tamamlanmış olarak kaydet.</p>
+          </header>
+          <section class="page-card">
+            <div class="page-card-heading">
+              <div><p class="section-eyebrow">YENİ SÜRÜŞ</p><h2>Rota planla</h2><p>Rotanı kendine sakla veya paylaşım kutusunu işaretleyerek topluluğa aç.</p></div>
+            </div>
+            <form id="route-form">
+              <div class="field-grid">
+                <div class="field field-full">
+                  <label for="route-title">Rota adı</label>
+                  <input id="route-title" name="title" type="text" maxlength="80" placeholder="Örn. Sapanca göl turu" required />
+                </div>
+                <div class="field">
+                  <label for="route-start">Başlangıç noktası</label>
+                  <input id="route-start" name="start" type="text" maxlength="100" placeholder="Şehir veya adres" required />
+                </div>
+                <div class="field">
+                  <label for="route-destination">Varış noktası</label>
+                  <input id="route-destination" name="destination" type="text" maxlength="100" placeholder="Şehir veya adres" required />
+                </div>
+                <div class="field">
+                  <label for="route-departure">Yola çıkış tarihi ve saati</label>
+                  <input id="route-departure" name="departureAt" type="datetime-local" required />
+                </div>
+                <div class="field">
+                  <label for="route-distance">Otomatik tahmini mesafe (km)</label>
+                  <input id="route-distance" name="distanceKm" type="number" min="0.1" max="20000" step="0.1" readonly required placeholder="Rota hesaplanacak" />
+                </div>
+                <div class="field">
+                  <label for="route-duration">Otomatik tahmini sürüş süresi (dk)</label>
+                  <input id="route-duration" name="durationMinutes" type="number" min="1" max="100000" step="1" readonly required placeholder="Rota hesaplanacak" />
+                </div>
+                <div class="field field-full route-stop-section">
+                  <label>Duraklar <span class="field-help">(isteğe bağlı, sırasıyla eklenir)</span></label>
+                  <div class="route-stop-list" id="route-stops-list" aria-live="polite"></div>
+                  <p class="route-stops-empty" id="route-stops-empty">Henüz durak eklenmedi.</p>
+                  <button class="page-button page-button-secondary route-add-stop" id="add-route-stop" type="button">+ Durak ekle</button>
+                </div>
+                <div class="field field-full">
+                  <p class="route-estimate-note">Başlangıç, varış ve durakları girince Google Maps ile mesafe/süre otomatik hesaplanır; çıkış tarihini seçince tahmini varış gösterilir. Türkiye'de iki tekerli API rotası sunulmadığından standart sürüş profili kullanılır. Trafik, hava ve duraklama süresi dahil değildir; adresler Google'a gönderilir. Maps JavaScript API, Routes API ve faturalandırma etkin olmalıdır.</p>
+                  <button class="page-button page-button-secondary" id="calculate-route" type="button">Rotayı hesapla</button>
+                  <p class="form-message" id="route-form-message" role="status" aria-live="polite"></p>
+                  <p class="route-arrival" id="route-arrival" aria-live="polite">Tahmini varış: rota hesaplandıktan sonra gösterilir.</p>
+                </div>
+                <div class="field">
+                  <label for="route-difficulty">Zorluk</label>
+                  <select id="route-difficulty" name="difficulty" required>
+                    <option value="Kolay">Kolay</option>
+                    <option value="Orta" selected>Orta</option>
+                    <option value="Zor">Zor</option>
+                  </select>
+                </div>
+                <div class="field field-full">
+                  <label for="route-notes">Rota notu <span class="field-help">(isteğe bağlı)</span></label>
+                  <textarea id="route-notes" name="notes" maxlength="500" rows="3" placeholder="Yol durumu, manzara veya mola önerileri..."></textarea>
+                </div>
+              </div>
+              <label class="route-share-toggle" for="route-share">
+                <input id="route-share" name="isPublic" type="checkbox" />
+                <span><strong>Toplulukla paylaş</strong><small>Rotan giriş yapmış tüm sürücüler tarafından görülebilir.</small></span>
+              </label>
+              <div class="form-actions"><button class="page-button" id="save-route" type="submit" disabled>Rotayı kaydet</button></div>
+            </form>
+          </section>
+          <section class="page-card">
+            <div class="page-card-heading">
+              <div><p class="section-eyebrow">GPS SÜRÜŞ TAKİBİ</p><h2>Sürüş kaydı</h2><p>Konum izni verildiğinde mesafe ve süre bu cihazda ölçülür. GPS koordinatların rotaya kaydedilmez; takip sırasında bu sayfayı açık tut.</p></div>
+            </div>
+            <div class="route-tracker" id="route-tracker" hidden>
+              <strong id="tracking-route-title"></strong>
+              <p id="tracking-status" role="status" aria-live="polite">GPS sinyali bekleniyor...</p>
+              <div class="route-tracking-stats">
+                <div><strong id="tracking-distance">0 km</strong><span>Mesafe</span></div>
+                <div><strong id="tracking-duration">00:00</strong><span>Süre</span></div>
+              </div>
+              <div class="route-actions">
+                <button class="page-button" id="finish-route" type="button" disabled>Sürüşü tamamla</button>
+                <button class="page-button page-button-secondary" id="cancel-tracking" type="button">Takibi durdur</button>
+              </div>
+            </div>
+            <p class="form-message route-status" id="my-routes-status" role="status" aria-live="polite">Rotaların yükleniyor...</p>
+            <div class="route-list" id="my-route-list" hidden></div>
+            <div class="page-empty" id="my-routes-empty" hidden>
+              <strong>Henüz kayıtlı rotan yok</strong>
+              <p>Yukarıdaki formdan ilk rotanı planla.</p>
+            </div>
+          </section>
+        </div>
+        <aside class="right-column" aria-label="Rota kısayolları">
+          <section class="side-card garage-card">
+            <div class="side-card-heading"><div><p class="section-eyebrow">TOPLULUKTAN</p><h2>Keşfedilecek yollar</h2></div><span class="side-card-icon">⌁</span></div>
+            <p>Diğer sürücülerin rota paylaşımlarını akışta keşfet.</p>
+            <a class="text-link" href="index.html">Akışa dön <span>↗</span></a>
+          </section>
+          <section class="side-card garage-card">
+            <div class="side-card-heading"><div><p class="section-eyebrow">GARAJIN</p><h2>Motosiklet seç</h2></div><span class="side-card-icon">♧</span></div>
+            <p>Sürüş planlarını motosikletinle eşleştirmek için garajını düzenle.</p>
+            <a class="text-link" href="garage.html">Garajıma git <span>↗</span></a>
+          </section>
+        </aside>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>

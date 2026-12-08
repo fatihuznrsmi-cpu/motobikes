@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Yönetim Paneli</title>
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="admin.js"></script>
+  </head>
+  <body class="auth-pending">
+    <div class="auth-loading" id="auth-loading">Yönetici yetkisi kontrol ediliyor...</div>
+    <div class="app-layout" id="app">
+      <main class="content">
+        <div class="main-column">
+          <header class="page-intro">
+            <p class="section-eyebrow">YOLDAŞ</p>
+            <h1>Yönetim Paneli</h1>
+            <p>Topluluk yönetimi için yönetici alanı.</p>
+          </header>
+
+          <div class="page-notice" id="admin-status" role="status" aria-live="polite">
+            Yönetici erişimi doğrulanıyor...
+          </div>
+
+          <div class="admin-content" id="admin-content" hidden>
+            <section class="admin-stat-grid" aria-label="Yönetim özeti">
+              <article class="admin-stat">
+                <strong id="admin-model-count">0</strong>
+                <span>Yönetilen model</span>
+              </article>
+              <article class="admin-stat">
+                <strong id="admin-community-count">0</strong>
+                <span>Yönetilen topluluk</span>
+              </article>
+              <article class="admin-stat">
+                <strong id="admin-post-count">0</strong>
+                <span>Topluluk paylaşımı</span>
+              </article>
+              <article class="admin-stat">
+                <strong id="admin-route-count">0</strong>
+                <span>Paylaşılan rota</span>
+              </article>
+            </section>
+
+            <section class="page-card admin-manager">
+              <div class="page-card-heading">
+                <div>
+                  <p class="section-eyebrow">MODERASYON</p>
+                  <h2>Topluluk paylaşımları</h2>
+                  <p>Silme düğmeleri her kaydın yanında görünür. Fotoğraf, hikâye, garaj paylaşımı ve herkese açık rotaları buradan kaldırabilirsin.</p>
+                </div>
+              </div>
+              <div class="admin-list-heading">
+                <h3>Gönderiler ve garaj paylaşımları</h3>
+                <span id="post-list-count">0 paylaşım</span>
+              </div>
+              <div class="admin-record-list" id="admin-post-list"></div>
+              <p class="form-message" id="post-list-message" role="status" aria-live="polite"></p>
+              <div class="admin-list-heading">
+                <h3>Herkese açık rotalar</h3>
+                <span id="route-list-count">0 rota</span>
+              </div>
+              <div class="admin-record-list" id="admin-route-list"></div>
+              <p class="form-message" id="route-list-message" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="page-card admin-manager">
+              <div class="page-card-heading">
+                <div>
+                  <p class="section-eyebrow">KATALOG</p>
+                  <h2 id="model-form-title">Motosiklet modeli ekle</h2>
+                  <p>Model kayıtlarını yönetici panelinde tut; sürücüler motosikletlerini garajlarına ekler.</p>
+                </div>
+              </div>
+              <form id="model-form">
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="model-brand">Marka</label>
+                    <input id="model-brand" name="brand" maxlength="50" required />
+                  </div>
+                  <div class="field">
+                    <label for="model-name">Model</label>
+                    <input id="model-name" name="model" maxlength="70" required />
+                  </div>
+                  <div class="field">
+                    <label for="model-category">Kategori / seri</label>
+                    <input id="model-category" name="category" maxlength="50" placeholder="Örn. Adventure" required />
+                  </div>
+                  <div class="field">
+                    <label for="model-year">Model yılı</label>
+                    <input id="model-year" name="year" type="number" min="1950" max="2035" step="1" required />
+                  </div>
+                  <div class="field">
+                    <label for="model-displacement">Motor hacmi (cc)</label>
+                    <input id="model-displacement" name="displacementCc" type="number" min="50" max="3000" step="1" />
+                  </div>
+                  <div class="field">
+                    <label for="model-horsepower">Güç (hp)</label>
+                    <input id="model-horsepower" name="horsepower" type="number" min="1" max="1000" step="1" />
+                  </div>
+                  <div class="field field-full">
+                    <label for="model-description">Açıklama</label>
+                    <textarea id="model-description" name="description" maxlength="240" rows="3" placeholder="Modelin kısa tanıtımı" required></textarea>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="page-button" id="save-model" type="submit">Modeli kaydet</button>
+                  <button class="page-button page-button-secondary" id="cancel-model-edit" type="button" hidden>Vazgeç</button>
+                </div>
+                <p class="form-message" id="model-message" role="status" aria-live="polite"></p>
+              </form>
+              <div class="admin-list-heading">
+                <h3>Katalogdaki modeller</h3>
+                <span id="model-list-count">0 kayıt</span>
+              </div>
+              <div class="admin-record-list" id="admin-model-list"></div>
+              <p class="form-message" id="model-list-message" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="page-card admin-manager">
+              <div class="page-card-heading">
+                <div>
+                  <p class="section-eyebrow">TOPLULUKLAR</p>
+                  <h2 id="community-form-title">Topluluk oluştur</h2>
+                  <p>Oluşturduğun topluluklar keşif sayfasında listelenir.</p>
+                </div>
+              </div>
+              <form id="community-form">
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="community-name">Topluluk adı</label>
+                    <input id="community-name" name="name" maxlength="60" required />
+                  </div>
+                  <div class="field">
+                    <label for="community-category">Kategori</label>
+                    <input id="community-category" name="category" maxlength="50" placeholder="Örn. Gezi ve kamp" required />
+                  </div>
+                  <div class="field field-full">
+                    <label for="community-description">Açıklama</label>
+                    <textarea id="community-description" name="description" maxlength="240" rows="3" placeholder="Topluluğu kısaca tanıt" required></textarea>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="page-button" id="save-community" type="submit">Topluluğu kaydet</button>
+                  <button class="page-button page-button-secondary" id="cancel-community-edit" type="button" hidden>Vazgeç</button>
+                </div>
+                <p class="form-message" id="community-message" role="status" aria-live="polite"></p>
+              </form>
+              <div class="admin-list-heading">
+                <h3>Yönetilen topluluklar</h3>
+                <span id="community-list-count">0 kayıt</span>
+              </div>
+              <div class="admin-record-list" id="admin-community-list"></div>
+              <p class="form-message" id="community-list-message" role="status" aria-live="polite"></p>
+            </section>
+
+          </div>
+        </div>
+        <aside class="right-column" aria-label="Yönetim bilgileri">
+          <section class="side-card garage-card">
+            <div class="side-card-heading">
+              <div><p class="section-eyebrow">YETKİ</p><h2>Yönetici hesabı</h2></div>
+              <span class="side-card-icon">✓</span>
+            </div>
+            <p>Bu panelde yönetilen model ve topluluk kayıtlarını düzenleyebilir, kullanıcı paylaşımlarını denetleyebilirsin.</p>
+          </section>
+          <div class="page-notice">
+            <strong>Güvenli yönetim:</strong> Kayıt işlemleri Firebase kurallarıyla yetkili yönetici hesaplarına sınırlandırılır.
+          </div>
+        </aside>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Motosiklet tutkunlarının yolları ve hikâyeleri buluşuyor."
+    />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Giriş yap</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="login-panel" aria-labelledby="page-title">
+        <a class="brand" href="#" aria-label="Yoldaş ana sayfa">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path d="M7 25.5 13.2 14h13.6L33 25.5H7Z" />
+              <path d="m15.4 14 4.6 11.5L24.6 14M10.2 20h19.6" />
+              <circle cx="10" cy="27.5" r="3.5" />
+              <circle cx="30" cy="27.5" r="3.5" />
+            </svg>
+          </span>
+          <span>yoldaş<span class="brand-period">.</span></span>
+        </a>
+
+        <div class="form-wrap">
+          <div class="eyebrow"><span></span> YOL SENİ ÇAĞIRIYOR</div>
+          <h1 id="page-title">Yeniden<br />yola çık.</h1>
+          <p class="intro">Yol arkadaşların burada. Hesabına giriş yap.</p>
+
+          <form id="auth-form">
+            <label for="email">E-posta adresi</label>
+            <div class="input-wrap">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="2.5" y="4" width="15" height="12" rx="2" />
+                <path d="m3.5 5.5 6.5 5 6.5-5" />
+              </svg>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="ornek@mail.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="password-heading">
+              <label for="password">Şifre</label>
+              <button class="text-button" id="forgot-password" type="button">
+                Şifremi unuttum
+              </button>
+            </div>
+            <div class="input-wrap">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="3.5" y="8.5" width="13" height="9" rx="2" />
+                <path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2" />
+              </svg>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                placeholder="En az 8 karakter"
+                autocomplete="current-password"
+                minlength="8"
+                required
+              />
+              <button
+                class="password-toggle"
+                id="toggle-password"
+                type="button"
+                aria-label="Şifreyi göster"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M2 10s2.9-5 8-5 8 5 8 5-2.9 5-8 5-8-5-8-5Z" />
+                  <circle cx="10" cy="10" r="2.2" />
+                </svg>
+              </button>
+            </div>
+
+            <label class="remember-option">
+              <input type="checkbox" name="remember" />
+              <span class="custom-check" aria-hidden="true"></span>
+              <span>Beni hatırla</span>
+            </label>
+
+            <button class="submit-button" type="submit">
+              <span id="submit-label">Giriş yap</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 10h12m-5-5 5 5-5 5" />
+              </svg>
+            </button>
+            <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+          </form>
+
+          <p class="signup-prompt">
+            <span id="switch-prompt">Yoldaş değil misin?</span>
+            <button class="text-button signup-link" id="switch-mode" type="button">
+              Aramıza katıl
+            </button>
+          </p>
+          <p class="demo-note">Yol arkadaşların ve yeni rotalar seni bekliyor.</p>
+        </div>
+
+        <footer class="panel-footer">
+          <span>© 2026 YOLDAŞ TOPLULUĞU</span>
+          <span>Yollar bizi birleştirir.</span>
+        </footer>
+      </section>
+
+      <aside class="story-panel" aria-label="Yoldaş topluluğunu keşfet">
+        <div class="story-topline">
+          <span class="live-dot"></span>
+          <span>YOLDA OL, YOLDAŞ BUL</span>
+          <span class="story-index">01 — 03</span>
+        </div>
+
+        <div class="story-copy">
+          <p class="story-kicker">BU YOLDA YALNIZ DEĞİLSİN</p>
+          <h2>Yolun güzel.<br />Birlikte daha<br /><em>güzel.</em></h2>
+          <p class="story-description">
+            Yeni rotalar keşfet, hikâyeni paylaş, bir sonraki sürüşünde yerini al.
+          </p>
+        </div>
+
+        <svg class="road-art" viewBox="0 0 760 490" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="road" x1="380" y1="170" x2="380" y2="490" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#D7D8CC" stop-opacity=".16" />
+              <stop offset="1" stop-color="#D7D8CC" stop-opacity=".02" />
+            </linearGradient>
+            <linearGradient id="glow" x1="400" y1="200" x2="400" y2="490" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#D8F36A" stop-opacity=".4" />
+              <stop offset="1" stop-color="#D8F36A" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M290 490c29-107 8-154 25-214 15-54 76-61 86-109 7-34-12-55-1-88" stroke="url(#road)" stroke-width="155" />
+          <path d="M290 490c29-107 8-154 25-214 15-54 76-61 86-109 7-34-12-55-1-88" stroke="#E8E9DB" stroke-opacity=".18" stroke-width="2" stroke-dasharray="10 14" />
+          <path d="M400 490c25-98 5-147 20-205 15-54 76-61 86-109 7-34-12-55-1-88" stroke="url(#glow)" stroke-width="2" />
+          <circle cx="483" cy="91" r="6" fill="#D8F36A" />
+          <circle cx="483" cy="91" r="15" stroke="#D8F36A" stroke-opacity=".28" />
+          <path d="M475 91h16m-8-8v16" stroke="#111311" stroke-width="1.5" />
+          <g transform="translate(145 286)" stroke="#D8F36A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="52" r="13" />
+            <circle cx="89" cy="52" r="13" />
+            <path d="m18 52 22-24 15 24H18Zm22-24h25l24 24H55m-14-24 10-12h14l13 12M31 16h13" />
+            <path d="m53 28 11 24m-23-24 19 24" />
+            <circle cx="48" cy="8" r="7" />
+            <path d="m48 15-8 13" />
+          </g>
+        </svg>
+
+        <div class="story-bottom">
+          <span>01</span>
+          <div class="story-progress"><span></span></div>
+          <span>ROTA SENİ BEKLİYOR</span>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
