@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Rotalar</title>
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="routes.js"></script>
+  </head>
+  <body class="auth-pending" data-page="routes">
+    <div class="auth-loading" id="auth-loading">Oturum kontrol ediliyor...</div>
+    <div class="app-layout" id="app">
+      <main class="content">
+        <div class="main-column">
+          <header class="page-intro">
+            <p class="section-eyebrow">YOLUNU KEŞFET</p>
+            <h1>Rotalar</h1>
+            <p>Topluluğun paylaştığı sürüş planlarını keşfet, rotayı haritada aç veya kendi rotanı paylaş.</p>
+          </header>
+          <section class="page-card">
+            <div class="page-card-heading">
+              <div><p class="section-eyebrow">TOPLULUKTAN</p><h2>Paylaşılan rotalar</h2><p>Diğer sürücülerin rota önerilerini burada bul.</p></div>
+              <a class="page-button" href="my-routes.html">Rota planla</a>
+            </div>
+            <p class="form-message route-status" id="public-routes-status" role="status" aria-live="polite">Topluluk rotaları yükleniyor...</p>
+            <div class="route-list" id="public-route-list" hidden></div>
+            <div class="page-empty" id="public-routes-empty" hidden>
+              <strong>Henüz paylaşılan rota yok</strong>
+              <p>İlk rotayı sen planlayıp toplulukla paylaşabilirsin.</p>
+            </div>
+          </section>
+        </div>
+        <aside class="right-column" aria-label="Rota kısayolları">
+          <section class="side-card garage-card">
+            <div class="side-card-heading"><div><p class="section-eyebrow">KİŞİSEL</p><h2>Rotalarım</h2></div><span class="side-card-icon">⌖</span></div>
+            <p>Planladığın ve tamamladığın sürüşler kişisel rota defterinde yer alır.</p>
+            <a class="text-link" href="my-routes.html">Sayfama git <span>↗</span></a>
+          </section>
+          <section class="side-card garage-card">
+            <div class="side-card-heading"><div><p class="section-eyebrow">YOL ARKADAŞLARI</p><h2>Sürüş toplulukları</h2></div><span class="side-card-icon">◎</span></div>
+            <p>Birlikte sürüş planlayan motosiklet topluluklarını keşfet.</p>
+            <a class="text-link" href="communities.html">Toplulukları gör <span>↗</span></a>
+          </section>
+        </aside>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>

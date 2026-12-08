@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Ayarlar</title>
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="settings.js"></script>
+  </head>
+  <body class="auth-pending">
+    <div class="auth-loading" id="auth-loading">Oturum kontrol ediliyor...</div>
+    <div class="app-layout" id="app">
+      <main class="content">
+        <div class="main-column">
+          <header class="page-intro">
+            <p class="section-eyebrow">HESAP</p>
+            <h1>Ayarlar</h1>
+            <p>Hesap bilgilerini ve giriş güvenliğini yönet.</p>
+          </header>
+
+          <section class="page-card">
+            <div class="page-card-heading">
+              <div>
+                <p class="section-eyebrow">GİRİŞ BİLGİLERİ</p>
+                <h2>E-posta adresin</h2>
+                <p>Şifre sıfırlama bağlantısını bu adrese göndereceğiz.</p>
+              </div>
+            </div>
+            <p class="settings-email" id="account-email">E-posta yükleniyor...</p>
+            <form id="password-reset-form">
+              <div class="form-actions">
+                <button class="page-button" id="password-reset-button" type="submit">Şifre sıfırlama bağlantısı gönder</button>
+              </div>
+              <p class="form-message" id="settings-message" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <div class="page-notice">
+            <strong>Hesap güvenliği:</strong> Şifren uygulamada saklanmaz. Değişiklik için Firebase tarafından gönderilen güvenli bağlantıyı kullan.
+          </div>
+        </div>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
