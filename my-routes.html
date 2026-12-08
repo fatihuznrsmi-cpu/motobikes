@@ -49,14 +49,22 @@
                   <label for="route-duration">Otomatik tahmini sürüş süresi (dk)</label>
                   <input id="route-duration" name="durationMinutes" type="number" min="1" max="100000" step="1" readonly required placeholder="Rota hesaplanacak" />
                 </div>
+                <div class="field">
+                  <label for="route-average-speed">Tahmini ortalama hız (km/sa)</label>
+                  <input id="route-average-speed" name="averageSpeedKmh" type="number" min="0.1" max="400" step="0.1" readonly required placeholder="Rota hesaplanacak" />
+                </div>
                 <div class="field field-full route-stop-section">
-                  <label>Duraklar <span class="field-help">(isteğe bağlı, sırasıyla eklenir)</span></label>
+                  <label>Duraklama noktaları <span class="field-help">(isteğe bağlı, sırasıyla eklenir)</span></label>
                   <div class="route-stop-list" id="route-stops-list" aria-live="polite"></div>
-                  <p class="route-stops-empty" id="route-stops-empty">Henüz durak eklenmedi.</p>
-                  <button class="page-button page-button-secondary route-add-stop" id="add-route-stop" type="button">+ Durak ekle</button>
+                  <p class="route-stops-empty" id="route-stops-empty">Henüz duraklama noktası eklenmedi.</p>
+                  <button class="page-button page-button-secondary route-add-stop" id="add-route-stop" type="button">+ Duraklama noktası ekle</button>
+                  <p class="field-help">Tahmini sürüşü 2 saat veya daha uzun rotalarda, yaklaşık her 2 saatte bir en yakın yol dinlenme/servis alanı önerilir. Seçtiğin tesisi duraklama noktalarına ekleyip düzenleyebilirsin.</p>
+                  <button class="page-button page-button-secondary" id="find-rest-stops" type="button" disabled>Rota üzerindeki tesisleri öner</button>
+                  <p class="rest-stops-status" id="rest-stops-status" role="status" aria-live="polite" hidden></p>
+                  <div class="rest-stop-suggestions" id="rest-stops-suggestions" hidden></div>
                 </div>
                 <div class="field field-full">
-                  <p class="route-estimate-note">Başlangıç, varış ve durakları girince Google Maps ile mesafe/süre otomatik hesaplanır; çıkış tarihini seçince tahmini varış gösterilir. Türkiye'de iki tekerli API rotası sunulmadığından standart sürüş profili kullanılır. Trafik, hava ve duraklama süresi dahil değildir; adresler Google'a gönderilir. Maps JavaScript API, Routes API ve faturalandırma etkin olmalıdır.</p>
+                  <p class="route-estimate-note">Adresler önce OpenStreetMap Nominatim, bulunamazsa Photon ile aranır; OSRM'nin otomobil yol profiliyle rota mesafe/süresi ve tahmini ortalama hız hesaplanır (motosiklet profili değildir). Ortalama hız, mesafenin sürüş süresine bölünmesiyle bulunur; hız sınırlarına uy. Trafik ve duraklama süresi dahil değildir. Tesislerde yalnızca OSM'de yol dinlenme/servis alanı olarak haritalanan kayıtlar kullanılır; resmî işletmeci statüsü ayrıca doğrulanmaz. Adresler ve rota konumları herkese açık servislere gönderilir; kota veya kesintisiz hizmet garantisi yoktur.</p>
                   <button class="page-button page-button-secondary" id="calculate-route" type="button">Rotayı hesapla</button>
                   <p class="form-message" id="route-form-message" role="status" aria-live="polite"></p>
                   <p class="route-arrival" id="route-arrival" aria-live="polite">Tahmini varış: rota hesaplandıktan sonra gösterilir.</p>
@@ -76,28 +84,60 @@
               </div>
               <label class="route-share-toggle" for="route-share">
                 <input id="route-share" name="isPublic" type="checkbox" />
-                <span><strong>Toplulukla paylaş</strong><small>Rotan giriş yapmış tüm sürücüler tarafından görülebilir.</small></span>
+                <span><strong id="route-share-title">Rotamı gizli tut</strong><small id="route-share-description">Yalnızca sen görebilirsin. Başkaları bu rotayı göremez.</small></span>
               </label>
-              <div class="form-actions"><button class="page-button" id="save-route" type="submit" disabled>Rotayı kaydet</button></div>
+              <div class="form-actions">
+                <button class="page-button" id="save-route" type="submit" disabled>Rotayı kaydet</button>
+                <button class="page-button page-button-secondary" id="cancel-route-edit" type="button" hidden>Vazgeç</button>
+              </div>
             </form>
           </section>
           <section class="page-card">
             <div class="page-card-heading">
-              <div><p class="section-eyebrow">GPS SÜRÜŞ TAKİBİ</p><h2>Sürüş kaydı</h2><p>Konum izni verildiğinde mesafe ve süre bu cihazda ölçülür. GPS koordinatların rotaya kaydedilmez; takip sırasında bu sayfayı açık tut.</p></div>
+              <div><p class="section-eyebrow">GPS SÜRÜŞ TAKİBİ</p><h2>Sürüş kaydı</h2><p>Konum izni verildiğinde mesafe ve süre bu cihazda ölçülür; koordinatlar rota kaydına eklenmez. Canlı harita OpenStreetMap altlığını kullanır. Google Maps bağlantısına dokunursan mevcut konumun ve rota durakların Google'a gönderilir. Takip sırasında bu sayfayı açık tut.</p></div>
+            </div>
+            <div class="route-tracking-empty" id="route-tracking-empty">
+              <span class="route-tracking-empty-icon" aria-hidden="true">◎</span>
+              <div>
+                <strong>Sürüş bekleniyor</strong>
+                <p>Bir planlanmış rotada “GPS ile sürüşe başla” seçeneğini kullan.</p>
+              </div>
             </div>
             <div class="route-tracker" id="route-tracker" hidden>
-              <strong id="tracking-route-title"></strong>
+              <div class="route-tracker-header">
+                <div>
+                  <span class="route-tracker-label">ŞU AN KAYDEDİLİYOR</span>
+                  <strong id="tracking-route-title"></strong>
+                </div>
+                <span class="route-tracker-state" id="tracking-state">GPS bekleniyor</span>
+              </div>
               <p id="tracking-status" role="status" aria-live="polite">GPS sinyali bekleniyor...</p>
+              <div class="tracking-live-map" id="tracking-live-map" role="region" aria-label="Canlı GPS sürüş haritası" hidden></div>
               <div class="route-tracking-stats">
                 <div><strong id="tracking-distance">0 km</strong><span>Mesafe</span></div>
                 <div><strong id="tracking-duration">00:00</strong><span>Süre</span></div>
               </div>
               <div class="route-actions">
+                <a class="page-link-button" id="tracking-google-maps" target="_blank" rel="noopener noreferrer" hidden>Rotayı Google Maps'te takip et ↗</a>
                 <button class="page-button" id="finish-route" type="button" disabled>Sürüşü tamamla</button>
                 <button class="page-button page-button-secondary" id="cancel-tracking" type="button">Takibi durdur</button>
               </div>
             </div>
             <p class="form-message route-status" id="my-routes-status" role="status" aria-live="polite">Rotaların yükleniyor...</p>
+            <div class="route-summary" aria-label="Rota özeti">
+              <div><strong id="my-routes-total">0</strong><span>Tüm rotalar</span></div>
+              <div><strong id="my-routes-planned">0</strong><span>Planlandı</span></div>
+              <div><strong id="my-routes-public">0</strong><span>Herkese açık</span></div>
+              <div><strong id="my-routes-completed">0</strong><span>Tamamlandı</span></div>
+            </div>
+            <div class="route-toolbar" aria-label="Rota filtreleri">
+              <div class="route-filter-list" role="group" aria-label="Duruma göre filtrele">
+                <button class="route-filter active" type="button" data-route-filter="all" aria-pressed="true">Tümü</button>
+                <button class="route-filter" type="button" data-route-filter="planned" aria-pressed="false">Planlananlar</button>
+                <button class="route-filter" type="button" data-route-filter="public" aria-pressed="false">Herkese açık</button>
+                <button class="route-filter" type="button" data-route-filter="completed" aria-pressed="false">Tamamlananlar</button>
+              </div>
+            </div>
             <div class="route-list" id="my-route-list" hidden></div>
             <div class="page-empty" id="my-routes-empty" hidden>
               <strong>Henüz kayıtlı rotan yok</strong>

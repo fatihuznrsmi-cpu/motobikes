@@ -16,8 +16,8 @@
         <div class="main-column">
           <header class="page-intro">
             <p class="section-eyebrow">SÜRÜCÜ PROFİLİ</p>
-            <h1>Profilim</h1>
-            <p>Yol hikâyeni paylaş, profilini tamamla ve diğer sürücülerle tanış.</p>
+            <h1 id="profile-page-title">Profilim</h1>
+            <p id="profile-page-description">Yol hikâyeni paylaş, profilini tamamla ve diğer sürücülerle tanış.</p>
           </header>
 
           <section class="profile-banner" aria-label="Profil bilgileri">
@@ -25,21 +25,52 @@
             <div class="profile-banner-copy">
               <p class="section-eyebrow">YOLDAŞ SÜRÜCÜSÜ</p>
               <h2 data-user-name>Yoldaş sürücüsü</h2>
-              <p data-user-email></p>
+              <p id="profile-username">@kullanıcı</p>
             </div>
-            <label class="avatar-upload">
+            <label class="avatar-upload" id="avatar-upload">
                 <input id="avatar-file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
                 <span>＋</span> Profil fotoğrafı ekle (JPEG, PNG veya WebP · 4 MB'a kadar)
             </label>
+            <button class="page-button profile-follow-button" id="profile-follow-button" type="button" hidden>Takip et</button>
           </section>
 
-          <section class="profile-stat-grid" aria-label="Profil istatistikleri">
-            <div class="profile-stat"><strong>0</strong><span>Takipçi</span></div>
-            <div class="profile-stat"><strong>0</strong><span>Takip edilen</span></div>
-            <div class="profile-stat"><strong id="garage-count">0</strong><span>Motosiklet</span></div>
+          <section class="profile-stat-grid" id="profile-stat-grid" aria-label="Profil istatistikleri">
+            <button class="profile-stat profile-stat-button" type="button" data-follow-list="followers"><strong id="followers-count">0</strong><span>Takipçi</span></button>
+            <button class="profile-stat profile-stat-button" type="button" data-follow-list="following"><strong id="following-count">0</strong><span>Takip</span></button>
+            <div class="profile-stat" id="profile-motorcycle-stat"><strong id="garage-count">0</strong><span>Motosiklet</span></div>
           </section>
 
-          <section class="page-card">
+          <section class="profile-area-grid" id="profile-personal-areas" aria-label="Benim alanım">
+            <a class="profile-area-card" href="my-routes.html">
+              <span class="profile-area-icon" aria-hidden="true">↗</span>
+              <span class="profile-area-copy">
+                <small>Kişisel sürüş defteri</small>
+                <strong>Rotalarım</strong>
+              </span>
+              <span class="profile-area-count" id="profile-route-count">0 rota</span>
+              <span class="profile-area-arrow" aria-hidden="true">›</span>
+            </a>
+            <a class="profile-area-card" href="my-communities.html">
+              <span class="profile-area-icon" aria-hidden="true">◎</span>
+              <span class="profile-area-copy">
+                <small>Gruplar ve sürüş ekipleri</small>
+                <strong>Topluluklarım</strong>
+              </span>
+              <span class="profile-area-count" id="profile-community-count">0 topluluk</span>
+              <span class="profile-area-arrow" aria-hidden="true">›</span>
+            </a>
+            <a class="profile-area-card" href="garage.html">
+              <span class="profile-area-icon" aria-hidden="true">⌁</span>
+              <span class="profile-area-copy">
+                <small>Makine koleksiyonun</small>
+                <strong>Garajım</strong>
+              </span>
+              <span class="profile-area-count" id="profile-garage-count">0 motosiklet</span>
+              <span class="profile-area-arrow" aria-hidden="true">›</span>
+            </a>
+          </section>
+
+          <section class="page-card" id="profile-edit-card">
             <div class="page-card-heading">
               <div>
                 <p class="section-eyebrow">HESAP AYARLARI</p>
@@ -66,9 +97,11 @@
                 <h2>Paylaşımlarım</h2>
               </div>
             </div>
-            <div class="page-empty">
+            <p class="form-message" id="profile-post-status" role="status" aria-live="polite">Paylaşımlar yükleniyor...</p>
+            <div class="profile-post-list" id="profile-post-list"></div>
+            <div class="page-empty" id="profile-posts-empty" hidden>
               <strong>Henüz paylaşımın yok</strong>
-              <p>Rota ve medya paylaşımı özellikleri eklendiğinde hikâyelerin burada görünecek.</p>
+              <p>Bu sürücünün henüz topluluk paylaşımı yok.</p>
             </div>
           </section>
         </div>
@@ -87,10 +120,18 @@
               <div><p class="section-eyebrow">YOLDAŞLAR</p><h2>Takip ağı</h2></div>
               <span class="side-card-icon">◎</span>
             </div>
-            <p>Takipçiler ve takip edilenler alanı, topluluk etkileşimleriyle birlikte açılacak.</p>
+            <p>Profilindeki takipçi ve takip edilen sayılarına dokunarak sürücü listelerini görüntüleyebilirsin.</p>
           </section>
         </aside>
       </main>
+      <dialog class="follow-list-dialog" id="follow-list-dialog" aria-labelledby="follow-list-title">
+        <div class="follow-list-heading">
+          <h2 id="follow-list-title">Takipçiler</h2>
+          <button class="icon-button" id="close-follow-list" type="button" aria-label="Listeyi kapat">×</button>
+        </div>
+        <p class="form-message" id="follow-list-status" role="status" aria-live="polite"></p>
+        <div class="follow-list" id="follow-list"></div>
+      </dialog>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </div>
   </body>

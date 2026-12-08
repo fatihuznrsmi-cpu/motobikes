@@ -294,7 +294,7 @@ function createMotorcycleCard(id, motorcycle) {
   shareButton.className = "page-button page-button-secondary";
   shareButton.type = "button";
   shareButton.dataset.shareMotorcycle = id;
-  shareButton.textContent = "Toplulukta paylaş";
+  shareButton.textContent = "Garajından paylaş";
   const removeButton = document.createElement("button");
   removeButton.className = "remove-bike";
   removeButton.type = "button";
@@ -441,11 +441,11 @@ list.addEventListener("click", async (event) => {
         createdAt: serverTimestamp(),
         postType: "garage",
       });
-      showToast("Motosikletin topluluk akışında paylaşıldı.");
+      showToast("Motosiklet garajından toplulukla paylaşıldı.");
     } catch (error) {
       console.error("Firebase motorcycle share error:", error);
       showToast(error?.code === "permission-denied"
-        ? "Garaj paylaşım izni yok. Güncel firestore.rules dosyasını yayımla."
+        ? "Garajından paylaşım izni yok. Güncel firestore.rules dosyasını yayımla."
         : "Motosiklet paylaşılamadı. Firebase bağlantısını kontrol et.");
     } finally {
       shareButton.disabled = false;

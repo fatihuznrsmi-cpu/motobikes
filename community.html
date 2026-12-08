@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Topluluk</title>
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="community.js"></script>
+  </head>
+  <body class="auth-pending" data-page="communities">
+    <div class="auth-loading" id="auth-loading">Topluluk yükleniyor...</div>
+    <div class="app-layout" id="app">
+      <main class="content">
+        <div class="main-column">
+          <a class="community-back-link" href="communities.html">← Tüm topluluklar</a>
+          <p class="form-message community-detail-status" id="community-detail-status" role="status" aria-live="polite">Topluluk yükleniyor...</p>
+          <section class="community-detail-card" id="community-detail" hidden>
+            <div class="community-detail-banner">
+              <span class="community-detail-art" id="community-detail-art" aria-hidden="true">T</span>
+              <div class="community-detail-copy">
+                <p class="section-eyebrow" id="community-detail-category">TOPLULUK</p>
+                <h1 id="community-detail-name"></h1>
+                <p id="community-detail-description"></p>
+              </div>
+            </div>
+            <div class="community-detail-footer">
+              <div class="community-detail-members">
+                <strong id="community-detail-member-count">0</strong>
+                <span>topluluk üyesi</span>
+                <small id="community-detail-membership-note">Üyelik bilgisi yükleniyor...</small>
+              </div>
+              <div class="community-detail-actions">
+                <button class="page-button" id="community-membership-button" type="button" disabled>Katılma isteği gönder</button>
+                <button class="page-button page-button-secondary community-transfer-button" id="community-transfer-button" type="button" hidden>Topluluğu devret</button>
+                <button class="community-delete-button" id="community-delete-button" type="button" hidden>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V3.8h4v1.7m-6.5 0 .7 10.7h7.6l.7-10.7M8.2 8.5v5.2m3.6-5.2v5.2"/></svg>
+                  <span>Topluluğu sil</span>
+                </button>
+              </div>
+            </div>
+          </section>
+          <form class="community-transfer-form" id="community-transfer-form" hidden>
+            <div>
+              <p class="section-eyebrow">KURUCU DEVRİ</p>
+              <h2>Yeni kurucuyu seç</h2>
+              <p>Yalnızca mevcut üyelerden birine devredebilirsin. Devirden sonra üyeliğin devam eder.</p>
+            </div>
+            <label for="community-transfer-member">Topluluk üyesi</label>
+            <select id="community-transfer-member" required>
+              <option value="">Üye seç...</option>
+            </select>
+            <div class="community-transfer-actions">
+              <button class="page-button" id="community-transfer-submit" type="submit" disabled>Devri onayla</button>
+              <button class="page-button page-button-secondary" id="community-transfer-cancel" type="button">Vazgeç</button>
+            </div>
+            <p class="form-message community-transfer-status" id="community-transfer-status" role="status" aria-live="polite"></p>
+          </form>
+          <section class="community-private-gate" id="community-private-gate" aria-live="polite" hidden>
+            <span class="community-private-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            </span>
+            <div>
+              <p class="section-eyebrow">ÜYELERE ÖZEL</p>
+              <h2>Bu topluluk kapalı</h2>
+              <p id="community-private-gate-message">Duyuruları, üyeleri ve gönderileri görmek için katılma isteği gönder. Kurucu onayladığında erişim açılır.</p>
+            </div>
+          </section>
+          <div class="community-tabs" id="community-tabs" hidden>
+            <div class="community-tabs-list" role="tablist" aria-label="Topluluk bölümleri">
+              <button class="community-tab-button is-active" id="community-announcements-tab" type="button" role="tab" aria-selected="true" aria-controls="community-announcements-section" tabindex="0">Duyurular</button>
+              <button class="community-tab-button" id="community-members-tab" type="button" role="tab" aria-selected="false" aria-controls="community-members-section" tabindex="-1">
+                Topluluk üyeleri
+                <span class="community-tab-count" id="community-tab-member-count" aria-label="üye sayısı">0</span>
+              </button>
+              <button class="community-tab-button" id="community-review-tab" type="button" role="tab" aria-selected="false" aria-controls="community-review-section" tabindex="-1" hidden>
+                Onay bekleyenler
+                <span class="community-tab-count" id="community-tab-pending-count" aria-label="onay bekleyen gönderi sayısı">0</span>
+              </button>
+            </div>
+            <section class="community-content-section community-tab-panel" id="community-announcements-section" role="tabpanel" aria-labelledby="community-announcements-tab" tabindex="0" hidden>
+              <header class="community-content-heading">
+                <div>
+                  <p class="section-eyebrow">TOPLULUKTAN HABERLER</p>
+                  <h2 id="community-announcements-heading">Duyurular</h2>
+                  <p>Topluluk kurucusunun önemli notları.</p>
+                </div>
+              </header>
+              <form class="community-content-form" id="community-announcement-form" hidden>
+                <label for="community-announcement-text">Duyuru notu</label>
+                <textarea id="community-announcement-text" maxlength="1000" rows="3" placeholder="Duyuru notunu yaz..." required></textarea>
+                <div class="community-attachment-options community-attachment-options-single">
+                  <button class="community-route-toggle" id="community-announcement-route-toggle" type="button" aria-expanded="false" aria-controls="community-announcement-route-picker">
+                    <span class="community-route-toggle-title">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5 8 3l4 2 4-1.5v12L12 17l-4-2-4 1.5zM8 3v12m4-10v12"/></svg>
+                      <span>Rota paylaş</span>
+                    </span>
+                    <small>Herkese açık rotanı duyuruya ekle</small>
+                  </button>
+                </div>
+                <div class="community-route-picker" id="community-announcement-route-picker" hidden>
+                  <label for="community-announcement-route">Paylaşılacak rota</label>
+                  <select id="community-announcement-route">
+                    <option value="">Rota seç...</option>
+                  </select>
+                  <p class="form-message community-route-status" id="community-announcement-route-status" role="status" aria-live="polite">Rotalar yükleniyor...</p>
+                  <div class="community-route-selection" id="community-announcement-route-selection" hidden></div>
+                </div>
+                <div class="community-form-actions">
+                  <p class="form-message" id="community-announcement-message" role="status" aria-live="polite"></p>
+                  <button class="page-button" id="community-announcement-submit" type="submit">Duyuruyu yayımla</button>
+                </div>
+              </form>
+              <p class="form-message community-content-status" id="community-announcements-status" role="status" aria-live="polite">Duyurular yükleniyor...</p>
+              <div class="community-announcement-list" id="community-announcement-list"></div>
+            </section>
+            <section class="community-members-section community-tab-panel" id="community-members-section" aria-labelledby="community-members-heading" role="tabpanel" tabindex="0" hidden>
+              <header class="community-members-heading">
+                <div>
+                  <p class="section-eyebrow">YOL ARKADAŞLARI</p>
+                  <h2 id="community-members-heading">Topluluk üyeleri</h2>
+                  <p>Bu topluluğun parçası olan sürücüleri tanı.</p>
+                </div>
+                <span id="community-members-shown"></span>
+              </header>
+              <p class="form-message community-members-status" id="community-members-status" role="status" aria-live="polite" hidden></p>
+              <div class="community-member-grid" id="community-member-list"></div>
+            </section>
+            <section class="community-review-queue community-tab-panel" id="community-review-section" aria-labelledby="community-review-heading" role="tabpanel" tabindex="0" hidden>
+              <div class="community-content-heading">
+                <div>
+                  <p class="section-eyebrow">KURUCU / YÖNETİCİ PANELİ</p>
+                  <h2 id="community-review-heading">Onay bekleyenler</h2>
+                  <p>Kurucu veya yönetici olarak katılım isteklerini, kurucu olarak gönderileri incele.</p>
+                </div>
+              </div>
+              <section class="community-join-request-review" aria-labelledby="community-join-request-heading">
+                <header class="community-review-subheading">
+                  <h3 id="community-join-request-heading">Katılım istekleri</h3>
+                  <span class="community-tab-count" id="community-join-request-count">0</span>
+                </header>
+                <p class="form-message community-content-status" id="community-join-request-status" role="status" aria-live="polite">İstekler yükleniyor...</p>
+                <div class="community-join-request-list" id="community-join-request-list"></div>
+              </section>
+              <section class="community-post-review" aria-labelledby="community-post-review-heading">
+                <header class="community-review-subheading">
+                  <h3 id="community-post-review-heading">Gönderi onayları</h3>
+                </header>
+                <p class="form-message community-content-status" id="community-review-status" role="status" aria-live="polite"></p>
+                <div class="community-post-list" id="community-review-list"></div>
+              </section>
+            </section>
+          </div>
+          <section class="community-content-section" id="community-posts-section" aria-labelledby="community-posts-heading" hidden>
+            <header class="community-content-heading">
+              <div>
+                <p class="section-eyebrow">YOLDAŞLARIN PAYLAŞIMLARI</p>
+                <h2 id="community-posts-heading">Topluluk gönderileri</h2>
+                <p>Onaylanan gönderiler topluluğa açık olarak yayımlanır.</p>
+              </div>
+            </header>
+            <form class="community-content-form" id="community-post-form" hidden>
+              <label for="community-post-caption">Gönderi notu</label>
+              <textarea id="community-post-caption" maxlength="1000" rows="3" placeholder="Notunu yaz..."></textarea>
+              <div class="community-attachment-options">
+                <label class="community-media-picker" for="community-post-media">
+                  <span>Fotoğraf veya video ekle</span>
+                  <small>JPG, PNG, WebP veya MP4, WebM · En fazla 50 MB</small>
+                </label>
+                <button class="community-route-toggle" id="community-route-toggle" type="button" aria-expanded="false" aria-controls="community-route-picker">
+                  <span class="community-route-toggle-title">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5 8 3l4 2 4-1.5v12L12 17l-4-2-4 1.5zM8 3v12m4-10v12"/></svg>
+                    <span>Rota paylaş</span>
+                  </span>
+                  <small>Herkese açık rotanı ekle</small>
+                </button>
+              </div>
+              <input id="community-post-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" />
+              <p class="community-selected-file" id="community-post-selected-file" hidden></p>
+              <div class="community-media-preview" id="community-post-media-preview" hidden></div>
+              <div class="community-route-picker" id="community-route-picker" hidden>
+                <label for="community-post-route">Paylaşılacak rota</label>
+                <select id="community-post-route">
+                  <option value="">Rota seç...</option>
+                </select>
+                <p class="form-message community-route-status" id="community-route-status" role="status" aria-live="polite">Rotalar yükleniyor...</p>
+                <div class="community-route-selection" id="community-route-selection" hidden></div>
+              </div>
+              <div class="community-form-actions">
+                <p class="form-message" id="community-post-message" role="status" aria-live="polite"></p>
+                <button class="page-button" id="community-post-submit" type="submit">Onaya gönder</button>
+              </div>
+              <p class="community-form-hint">Gönderin kurucu onayladıktan sonra herkes tarafından görülebilir.</p>
+            </form>
+            <p class="community-join-hint" id="community-post-join-hint" hidden>Gönderi paylaşmak için bu topluluğa katıl.</p>
+            <p class="form-message community-content-status" id="community-posts-status" role="status" aria-live="polite">Gönderiler yükleniyor...</p>
+            <div class="community-post-list" id="community-post-list"></div>
+          </section>
+          <div class="page-notice community-detail-missing" id="community-detail-missing" hidden>
+            <strong>Topluluk bulunamadı</strong>
+            <p>Bu topluluk silinmiş veya bağlantı hatalı olabilir.</p>
+            <a class="page-button page-button-secondary" href="communities.html">Topluluklara dön</a>
+          </div>
+        </div>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>

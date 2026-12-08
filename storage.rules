@@ -38,5 +38,61 @@ service firebase.storage {
       allow delete: if request.auth != null
         && (request.auth.uid == userId || isAdmin());
     }
+
+    match /community-posts/{communityId}/{userId}/{postId}/media {
+      function isCommunityMember() {
+        return request.auth != null
+          && firestore.get(
+            /databases/(default)/documents/communities/$(communityId)/members/$(request.auth.uid)
+          ).data.joinedAt != null;
+      }
+
+      function isCommunityCreator() {
+        return request.auth != null
+          && firestore.get(
+            /databases/(default)/documents/communities/$(communityId)
+          ).data.createdBy == request.auth.uid;
+      }
+
+      function canPostCommunityContent() {
+        return isCommunityMember() || isCommunityCreator();
+      }
+
+      function canReadCommunityPostMedia() {
+        return request.auth != null
+          && canPostCommunityContent()
+          && (
+            firestore.get(
+              /databases/(default)/documents/communities/$(communityId)/posts/$(postId)
+            ).data.status == 'approved'
+            || firestore.get(
+              /databases/(default)/documents/communities/$(communityId)/posts/$(postId)
+            ).data.authorId == request.auth.uid
+            || isCommunityCreator()
+          );
+      }
+
+      allow read: if canReadCommunityPostMedia();
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && canPostCommunityContent()
+        && (
+          (
+            request.resource.contentType.matches('image/(jpeg|png|webp)')
+            && request.resource.size <= 10 * 1024 * 1024
+          )
+          || (
+            request.resource.contentType.matches('video/(mp4|webm)')
+            && request.resource.size <= 50 * 1024 * 1024
+          )
+        );
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (
+          request.auth.uid == userId
+          || isCommunityCreator()
+          || isAdmin()
+        );
+    }
   }
 }

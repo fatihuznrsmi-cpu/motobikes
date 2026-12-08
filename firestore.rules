@@ -75,7 +75,8 @@ service cloud.firestore {
         return request.resource.data.keys().hasOnly([
             'name',
             'category',
-            'description'
+            'description',
+            'createdBy'
           ])
           && request.resource.data.keys().hasAll([
             'name',
@@ -90,12 +91,367 @@ service cloud.firestore {
           && request.resource.data.category.size() <= 50
           && request.resource.data.description is string
           && request.resource.data.description.size() > 0
-          && request.resource.data.description.size() <= 240;
+          && request.resource.data.description.size() <= 240
+          && (
+            !request.resource.data.keys().hasAll(['createdBy'])
+            || request.resource.data.createdBy is string
+          );
+      }
+
+      function isCommunityMember() {
+        return request.auth != null
+          && exists(
+            /databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid)
+          );
+      }
+
+      function isCommunityCreator() {
+        return request.auth != null
+          && get(/databases/$(database)/documents/communities/$(communityId)).data.createdBy
+            == request.auth.uid;
+      }
+
+      function isCommunityModerator() {
+        return isCommunityCreator() || isAdmin();
+      }
+
+      function isValidCommunityTransfer() {
+        return request.auth != null
+          && resource.data.keys().hasAll(['createdBy'])
+          && resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdBy is string
+          && request.resource.data.createdBy != request.auth.uid
+          && exists(
+            /databases/$(database)/documents/communities/$(communityId)/members/$(request.resource.data.createdBy)
+          )
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['createdBy']);
+      }
+
+      function canPostCommunityContent() {
+        return isCommunityMember() || isCommunityCreator();
+      }
+
+      function isValidSharedRoute(sharedRoute) {
+        return sharedRoute == null
+          || (
+            sharedRoute is map
+            && sharedRoute.keys().hasOnly([
+              'id',
+              'title',
+              'start',
+              'destination',
+              'stops',
+              'distanceKm',
+              'durationMinutes',
+              'difficulty'
+            ])
+            && sharedRoute.keys().hasAll([
+              'id',
+              'title',
+              'start',
+              'destination',
+              'stops',
+              'distanceKm',
+              'durationMinutes',
+              'difficulty'
+            ])
+            && sharedRoute.id is string
+            && get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.ownerId
+              == request.auth.uid
+            && get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.isPublic
+              == true
+            && sharedRoute.title
+              == get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.title
+            && sharedRoute.start
+              == get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.start
+            && sharedRoute.destination
+              == get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.destination
+            && sharedRoute.stops
+              == get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.stops
+            && sharedRoute.distanceKm
+              == get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.distanceKm
+            && sharedRoute.durationMinutes
+              == get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.durationMinutes
+            && sharedRoute.difficulty
+              == get(/databases/$(database)/documents/routes/$(sharedRoute.id)).data.difficulty
+          );
       }
 
       allow read: if request.auth != null;
-      allow create, update: if isAdmin() && isValidCommunity();
-      allow delete: if isAdmin();
+      allow create: if isValidCommunity()
+        && (
+          isAdmin()
+          || (
+            request.auth != null
+            && request.resource.data.keys().hasAll(['createdBy'])
+            && request.resource.data.createdBy == request.auth.uid
+          )
+        );
+      allow update: if isValidCommunity()
+        && (
+          isAdmin()
+          || (
+            request.auth != null
+            && resource.data.keys().hasAll(['createdBy'])
+            && resource.data.createdBy == request.auth.uid
+            && request.resource.data.createdBy == request.auth.uid
+          )
+          || isValidCommunityTransfer()
+        );
+      allow delete: if isAdmin()
+        || (
+          request.auth != null
+          && resource.data.keys().hasAll(['createdBy'])
+          && resource.data.createdBy == request.auth.uid
+        );
+
+      match /members/{memberId} {
+        allow get: if request.auth != null
+          && (
+            request.auth.uid == memberId
+            || isCommunityMember()
+            || isCommunityModerator()
+          );
+        allow list: if isCommunityMember() || isCommunityCreator();
+        allow create: if isCommunityModerator()
+          && request.resource.data.keys().hasOnly(['joinedAt'])
+          && request.resource.data.keys().hasAll(['joinedAt'])
+          && request.resource.data.joinedAt is timestamp;
+        allow update: if false;
+        allow delete: if request.auth != null
+          && request.auth.uid == memberId
+          && !isCommunityCreator();
+      }
+
+      match /joinRequests/{requesterId} {
+        function isValidJoinRequest() {
+          return request.resource.data.keys().hasOnly([
+              'requesterId',
+              'status',
+              'requestedAt'
+            ])
+            && request.resource.data.keys().hasAll([
+              'requesterId',
+              'status',
+              'requestedAt'
+            ])
+            && request.resource.data.requesterId == request.auth.uid
+            && request.resource.data.status == 'pending'
+            && request.resource.data.requestedAt == request.time;
+        }
+
+        allow get: if request.auth != null
+          && (
+            request.auth.uid == requesterId
+            || isCommunityModerator()
+          );
+        allow list: if isCommunityModerator();
+        allow create: if request.auth != null
+          && request.auth.uid == requesterId
+          && !exists(
+            /databases/$(database)/documents/communities/$(communityId)/members/$(requesterId)
+          )
+          && isValidJoinRequest();
+        allow update: if false;
+        allow delete: if request.auth != null
+          && (
+            request.auth.uid == requesterId
+            || isCommunityModerator()
+          );
+      }
+
+      match /announcements/{announcementId} {
+        allow read: if isCommunityMember() || isCommunityCreator();
+        allow create: if isCommunityCreator()
+          && request.resource.data.keys().hasOnly([
+            'authorId',
+            'authorName',
+            'authorPhotoUrl',
+            'body',
+            'sharedRoute',
+            'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'authorId',
+            'authorName',
+            'authorPhotoUrl',
+            'body',
+            'sharedRoute',
+            'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 80
+          && (
+            request.resource.data.authorPhotoUrl == null
+            || request.resource.data.authorPhotoUrl is string
+          )
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 1000
+          && isValidSharedRoute(request.resource.data.sharedRoute)
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if isCommunityCreator();
+      }
+
+      match /posts/{postId} {
+        allow read: if (isCommunityMember() || isCommunityCreator())
+          && (
+            resource.data.status == 'approved'
+            || resource.data.authorId == request.auth.uid
+            || isCommunityCreator()
+          );
+        allow create: if canPostCommunityContent()
+          && request.resource.data.keys().hasOnly([
+            'authorId',
+            'authorName',
+            'authorPhotoUrl',
+            'caption',
+            'mediaPath',
+            'mediaType',
+            'contentType',
+            'sharedRoute',
+            'status',
+            'approvedBy',
+            'approvedAt',
+            'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'authorId',
+            'authorName',
+            'authorPhotoUrl',
+            'caption',
+            'mediaPath',
+            'mediaType',
+            'contentType',
+            'sharedRoute',
+            'status',
+            'approvedBy',
+            'approvedAt',
+            'createdAt'
+          ])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 80
+          && (
+            request.resource.data.authorPhotoUrl == null
+            || request.resource.data.authorPhotoUrl is string
+          )
+          && request.resource.data.caption is string
+          && request.resource.data.caption.size() <= 1000
+          && isValidSharedRoute(request.resource.data.sharedRoute)
+          && request.resource.data.status == 'pending'
+          && request.resource.data.approvedBy == null
+          && request.resource.data.approvedAt == null
+          && request.resource.data.createdAt == request.time
+          && (
+            (
+              request.resource.data.mediaPath == null
+              && request.resource.data.mediaType == null
+              && request.resource.data.contentType == 'text'
+              && (
+                request.resource.data.caption.size() > 0
+                || request.resource.data.sharedRoute != null
+              )
+            )
+            || (
+              request.resource.data.mediaPath
+                == 'community-posts/' + communityId + '/' + request.auth.uid + '/' + postId + '/media'
+              && request.resource.data.mediaType in ['image', 'video']
+              && request.resource.data.contentType == request.resource.data.mediaType
+            )
+          );
+        allow update: if isCommunityCreator()
+          && resource.data.status == 'pending'
+          && (
+            !resource.data.keys().hasAll(['sharedRoute'])
+            || resource.data.sharedRoute == null
+            || get(/databases/$(database)/documents/routes/$(resource.data.sharedRoute.id)).data.isPublic
+              == true
+          )
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'approvedBy',
+            'approvedAt'
+          ])
+          && request.resource.data.status == 'approved'
+          && request.resource.data.approvedBy == request.auth.uid
+          && request.resource.data.approvedAt == request.time;
+        allow delete: if request.auth != null
+          && (
+            resource.data.authorId == request.auth.uid
+            || isCommunityCreator()
+          );
+      }
+    }
+
+    match /publicProfiles/{userId} {
+      function isValidPublicProfile() {
+        return request.resource.data.keys().hasOnly([
+            'displayName',
+            'username',
+            'photoURL',
+            'updatedAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'displayName',
+            'username',
+            'photoURL',
+            'updatedAt'
+          ])
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() > 0
+          && request.resource.data.displayName.size() <= 80
+          && request.resource.data.username is string
+          && request.resource.data.username.size() >= 3
+          && request.resource.data.username.size() <= 24
+          && request.resource.data.username.matches('^[a-z0-9._]+$')
+          && (
+            request.resource.data.photoURL == null
+            || (
+              request.resource.data.photoURL is string
+              && request.resource.data.photoURL.size() <= 2048
+            )
+          )
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && isValidPublicProfile();
+      allow delete: if false;
+    }
+
+    match /follows/{followId} {
+      function isValidFollow() {
+        return request.resource.data.keys().hasOnly([
+            'followerId',
+            'followingId',
+            'createdAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'followerId',
+            'followingId',
+            'createdAt'
+          ])
+          && request.resource.data.followerId == request.auth.uid
+          && request.resource.data.followingId is string
+          && request.resource.data.followingId != request.auth.uid
+          && followId == request.resource.data.followerId
+            + '__'
+            + request.resource.data.followingId
+          && request.resource.data.createdAt == request.time;
+      }
+
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && isValidFollow();
+      allow update: if false;
+      allow delete: if request.auth != null
+        && resource.data.followerId == request.auth.uid;
     }
 
     match /users/{userId}/motorcycles/{motorcycleId} {
@@ -283,6 +639,73 @@ service cloud.firestore {
         && (resource.data.authorId == request.auth.uid || isAdmin());
     }
 
+    match /posts/{postId}/likes/{userId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && exists(/databases/$(database)/documents/posts/$(postId))
+        && userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId', 'postOwnerId', 'createdAt'])
+        && request.resource.data.keys().hasAll(['userId', 'postOwnerId', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.postOwnerId
+          == get(/databases/$(database)/documents/posts/$(postId)).data.authorId
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (
+          userId == request.auth.uid
+          || isAdmin()
+          || (
+            !exists(/databases/$(database)/documents/posts/$(postId))
+            && resource.data.postOwnerId == request.auth.uid
+          )
+        );
+    }
+
+    match /posts/{postId}/comments/{commentId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && exists(/databases/$(database)/documents/posts/$(postId))
+        && request.resource.data.keys().hasOnly([
+          'postOwnerId',
+          'authorId',
+          'authorName',
+          'authorPhotoUrl',
+          'body',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'postOwnerId',
+          'authorId',
+          'authorName',
+          'authorPhotoUrl',
+          'body',
+          'createdAt'
+        ])
+        && request.resource.data.postOwnerId
+          == get(/databases/$(database)/documents/posts/$(postId)).data.authorId
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80
+        && request.resource.data.authorPhotoUrl is string
+        && request.resource.data.authorPhotoUrl.size() <= 2048
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 500
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if request.auth != null
+        && (
+          resource.data.authorId == request.auth.uid
+          || isAdmin()
+          || (
+            !exists(/databases/$(database)/documents/posts/$(postId))
+            && resource.data.postOwnerId == request.auth.uid
+          )
+        );
+    }
+
     match /routes/{routeId} {
       function isValidRouteStop(stop) {
         return stop is string && stop.size() > 0 && stop.size() <= 100;
@@ -312,6 +735,7 @@ service cloud.firestore {
             'stops',
             'distanceKm',
             'durationMinutes',
+            'averageSpeedKmh',
             'departureAt',
             'estimatedArrivalAt',
             'difficulty',
@@ -333,6 +757,7 @@ service cloud.firestore {
             'stops',
             'distanceKm',
             'durationMinutes',
+            'averageSpeedKmh',
             'departureAt',
             'estimatedArrivalAt',
             'difficulty',
@@ -371,6 +796,9 @@ service cloud.firestore {
           && request.resource.data.durationMinutes is int
           && request.resource.data.durationMinutes >= 1
           && request.resource.data.durationMinutes <= 100000
+          && request.resource.data.averageSpeedKmh is number
+          && request.resource.data.averageSpeedKmh >= 0.1
+          && request.resource.data.averageSpeedKmh <= 400
           && request.resource.data.departureAt is timestamp
           && request.resource.data.estimatedArrivalAt is timestamp
           && request.resource.data.difficulty in ['Kolay', 'Orta', 'Zor']
@@ -421,9 +849,8 @@ service cloud.firestore {
           && request.resource.data.isPublic is bool;
       }
 
-      function isEditingSharedRoute() {
+      function isEditingRoute() {
         return isOwner()
-          && resource.data.isPublic == true
           && resource.data.status == 'planned'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'title',
@@ -432,10 +859,12 @@ service cloud.firestore {
             'stops',
             'distanceKm',
             'durationMinutes',
+            'averageSpeedKmh',
             'departureAt',
             'estimatedArrivalAt',
             'difficulty',
-            'notes'
+            'notes',
+            'isPublic'
           ])
           && request.resource.data.title is string
           && request.resource.data.title.size() > 0
@@ -453,11 +882,15 @@ service cloud.firestore {
           && request.resource.data.durationMinutes is int
           && request.resource.data.durationMinutes >= 1
           && request.resource.data.durationMinutes <= 100000
+          && request.resource.data.averageSpeedKmh is number
+          && request.resource.data.averageSpeedKmh >= 0.1
+          && request.resource.data.averageSpeedKmh <= 400
           && request.resource.data.departureAt is timestamp
           && request.resource.data.estimatedArrivalAt is timestamp
           && request.resource.data.difficulty in ['Kolay', 'Orta', 'Zor']
           && request.resource.data.notes is string
-          && request.resource.data.notes.size() <= 500;
+          && request.resource.data.notes.size() <= 500
+          && request.resource.data.isPublic is bool;
       }
 
       allow read: if request.auth != null
@@ -469,7 +902,7 @@ service cloud.firestore {
       allow create: if request.auth != null && isValidRoute();
       allow update: if isCompletingRoute()
         || isChangingVisibility()
-        || isEditingSharedRoute();
+        || isEditingRoute();
       allow delete: if isOwner() || isAdmin();
     }
   }

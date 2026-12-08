@@ -8,6 +8,8 @@ import {
   onSnapshot,
   orderBy,
   query,
+  serverTimestamp,
+  setDoc,
   updateDoc,
   where,
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -47,6 +49,7 @@ const routeList = document.querySelector("#admin-route-list");
 const routeListMessage = document.querySelector("#route-list-message");
 
 let isAdmin = false;
+let adminUserId = null;
 let editingModelId = null;
 let editingCommunityId = null;
 let motorcycleModels = [];
@@ -342,6 +345,7 @@ initDashboardShell("admin", async (user) => {
       return;
     }
 
+    adminUserId = user.uid;
     status.hidden = true;
     adminContent.hidden = false;
     startAdminData();
@@ -412,7 +416,13 @@ communityForm.addEventListener("submit", async (event) => {
     if (editingCommunityId) {
       await updateDoc(doc(db, "communities", editingCommunityId), community);
     } else {
-      await addDoc(collection(db, "communities"), community);
+      const communityRef = await addDoc(collection(db, "communities"), {
+        ...community,
+        createdBy: adminUserId,
+      });
+      await setDoc(doc(db, "communities", communityRef.id, "members", adminUserId), {
+        joinedAt: serverTimestamp(),
+      });
     }
     setCommunityEditState();
     setMessage(communityMessage, wasEditing ? "Topluluk güncellendi." : "Topluluk oluşturuldu.", "success");

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Sürücüler</title>
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="drivers.js"></script>
+  </head>
+  <body class="auth-pending" data-page="drivers">
+    <div class="auth-loading" id="auth-loading">Oturum kontrol ediliyor...</div>
+    <div class="app-layout" id="app">
+      <main class="content">
+        <div class="main-column">
+          <header class="page-intro driver-hero">
+            <div class="driver-hero-copy">
+              <p class="section-eyebrow">YOLDAŞLAR · YOL ARKADAŞLARIN</p>
+              <h1>Yol arkadaşlarını<br /><span>keşfet.</span></h1>
+              <p>Yoldaş'taki sürücüleri tanı, profillerine göz at ve herkese açık motosiklet paylaşımlarını keşfet.</p>
+            </div>
+            <div class="driver-hero-art" aria-hidden="true">
+              <span class="driver-hero-orbit"></span>
+              <svg viewBox="0 0 96 96" fill="none">
+                <path d="M22 51a26 26 0 0 1 52 0v5H62l-8 9H39l-6-9H22v-5Z" />
+                <path d="M34 50h34l-7-15H48L34 50Z" />
+                <path d="M38 65h17" />
+              </svg>
+              <span>RÜZGÂRINI<br />PAYLAŞ</span>
+            </div>
+          </header>
+
+          <section class="driver-featured" aria-labelledby="driver-featured-heading">
+            <header class="driver-featured-heading">
+              <div>
+                <p class="section-eyebrow">TAKİPÇİLERİN SEVDİĞİ</p>
+                <h2 id="driver-featured-heading">En popüler sürücüler</h2>
+                <p>Toplulukta en çok takip edilen 5 yol arkadaşı.</p>
+              </div>
+              <span class="driver-featured-icon" aria-hidden="true">🏆</span>
+            </header>
+            <ol class="driver-featured-grid" id="drivers-popular-featured" aria-live="polite">
+              <li class="driver-featured-empty">Popüler sürücüler yükleniyor...</li>
+            </ol>
+          </section>
+
+          <section class="driver-directory" aria-label="Sürücü listesi">
+            <header class="driver-directory-heading">
+              <div class="driver-directory-title">
+                <p class="section-eyebrow">TOPLULUK</p>
+                <h2 id="drivers-section-title">En popüler sürücüler</h2>
+                <p id="drivers-section-description">Takipçi sayısına göre topluluktaki yol arkadaşların.</p>
+              </div>
+              <div class="driver-directory-count" aria-live="polite">
+                <strong id="drivers-count">0</strong>
+                <span>sürücü</span>
+              </div>
+            </header>
+            <div class="driver-search-row">
+              <label class="driver-search">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8" /><path d="m13.2 13.2 4 4" /></svg>
+                <input id="drivers-search" type="search" aria-label="Sürücü ara" placeholder="İsim, kullanıcı adı veya motosiklet ara" autocomplete="off" />
+                <span>⌕</span>
+              </label>
+              <div class="driver-directory-tools">
+                <label class="driver-sort-label" for="drivers-sort">Sırala</label>
+                <select id="drivers-sort" aria-label="Sürücüleri sıralama ölçütü">
+                  <option value="popular">En popüler</option>
+                  <option value="alphabetical">Alfabetik</option>
+                </select>
+                <span id="drivers-results" aria-live="polite">Sürücüler listeleniyor...</span>
+              </div>
+            </div>
+            <p class="form-message" id="drivers-status" role="status" aria-live="polite">Sürücüler yükleniyor...</p>
+            <div class="driver-grid" id="drivers-list" hidden></div>
+            <div class="communities-empty" id="drivers-empty" hidden>
+              <span aria-hidden="true">⌕</span>
+              <strong id="drivers-empty-title">Henüz sürücü profili yok</strong>
+              <p id="drivers-empty-description">Herkese açık profiller burada görünecek.</p>
+            </div>
+          </section>
+        </div>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>

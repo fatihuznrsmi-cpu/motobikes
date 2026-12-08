@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111311" />
+    <title>Yoldaş — Topluluklarım</title>
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <script type="module" src="my-communities.js"></script>
+  </head>
+  <body class="auth-pending" data-page="my-communities">
+    <div class="auth-loading" id="auth-loading">Oturum kontrol ediliyor...</div>
+    <div class="app-layout" id="app">
+      <main class="content">
+        <div class="main-column">
+          <header class="page-intro">
+            <p class="section-eyebrow">BENİM ALANIM</p>
+            <h1>Topluluklarım</h1>
+            <p>Oluşturduğun ve üyeliğin olan toplulukları tek yerden yönet.</p>
+          </header>
+
+          <section class="my-community-create">
+            <div class="my-community-create-copy">
+              <span class="my-community-create-icon" aria-hidden="true">＋</span>
+              <p class="section-eyebrow">YENİ GRUP</p>
+              <h2>Yeni bir topluluk kur</h2>
+              <p>Kendi sürüş grubunu oluştur ve yol arkadaşlarını davet et.</p>
+            </div>
+            <form id="create-community-form" class="my-community-create-form">
+              <div class="field">
+                <label for="community-name">Topluluk adı</label>
+                <input id="community-name" name="name" maxlength="60" placeholder="Örn. Marmara Sürücüleri" required />
+              </div>
+              <div class="field">
+                <label for="community-category">Kategori</label>
+                <input id="community-category" name="category" maxlength="50" list="community-category-options" placeholder="Kategori seç veya yaz" required />
+                <datalist id="community-category-options">
+                  <option value="Gezi ve kamp"></option>
+                  <option value="Şehir sürüşü"></option>
+                  <option value="Günlük sürüş"></option>
+                  <option value="Tur paylaşımı"></option>
+                  <option value="Viraj ve spor sürüş"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <div class="field-label-row">
+                  <label for="community-description">Açıklama</label>
+                  <span id="community-description-count">0 / 240</span>
+                </div>
+                <textarea id="community-description" name="description" maxlength="240" rows="3" placeholder="Toplulukla ilgili kısa bir açıklama yaz..." required></textarea>
+              </div>
+              <button class="page-button" id="create-community-button" type="submit">＋ Topluluk oluştur</button>
+              <p class="form-message" id="create-community-message" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="communities-list" aria-label="Topluluklarım">
+            <div class="communities-list-heading">
+              <div>
+                <p class="section-eyebrow">ÜYELİKLERİM</p>
+                <h2>Katıldığım topluluklar</h2>
+              </div>
+              <span id="my-communities-count">0 topluluk</span>
+            </div>
+            <p class="form-message" id="my-communities-status" role="status" aria-live="polite">Toplulukların yükleniyor...</p>
+            <div class="page-grid" id="my-communities-list" hidden></div>
+            <div class="communities-empty" id="my-communities-empty" hidden>
+              <span>◎</span>
+              <strong>Henüz topluluğa katılmadın</strong>
+              <p>Topluluklar sayfasından bir sürüş grubuna katılabilirsin.</p>
+              <a class="page-button page-button-secondary" href="communities.html">Toplulukları keşfet</a>
+            </div>
+          </section>
+        </div>
+      </main>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>

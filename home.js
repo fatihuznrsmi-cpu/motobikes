@@ -6,14 +6,19 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
+  getDoc,
   getFirestore,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   where,
+  writeBatch,
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import {
   deleteObject,
@@ -28,11 +33,21 @@ import {
   MAX_SOURCE_IMAGE_SIZE,
 } from "./image-utils.js";
 import {
+  initDashboardChrome,
   initAccountMenu,
+  initProfileMenu,
   isAdminUser,
+  listenForFeaturedRoute,
+  syncPublicProfile,
+  listenForRightRailPopularDrivers,
+  listenForRightRailGarage,
+  listenForRightRailCommunities,
+  listenForRightRailRoutes,
   setUserDetails,
   showToast,
 } from "./dashboard-shell.js";
+
+initDashboardChrome("feed");
 
 const db = getFirestore(app);
 const storage = getStorage(app);
@@ -60,6 +75,20 @@ let isSubmittingPost = false;
 let canModeratePosts = false;
 let sharedPosts = [];
 let sharedRoutes = [];
+const publicUsernameCache = new Map();
+
+function getPublicUsername(userId) {
+  if (!userId) return Promise.resolve(null);
+  if (!publicUsernameCache.has(userId)) {
+    publicUsernameCache.set(userId, getDoc(doc(db, "publicProfiles", userId))
+      .then((snapshot) => snapshot.exists() ? snapshot.data().username || null : null)
+      .catch((error) => {
+        console.error("Firebase post author username error:", error);
+        return null;
+      }));
+  }
+  return publicUsernameCache.get(userId);
+}
 
 function updateFeed() {
   const searchTerm = feedSearch.value.trim().toLocaleLowerCase("tr-TR");
@@ -117,12 +146,332 @@ function loadSharedPostMedia(post, container) {
     });
 }
 
+function setPostInteractionStatus(card, text, state = "info") {
+  const status = card.querySelector("[data-post-interaction-status]");
+  status.textContent = text;
+  status.dataset.state = state;
+  status.hidden = !text;
+}
+
+function getPostInteractionErrorMessage(error, action) {
+  if (error?.code === "permission-denied") {
+    return `${action} izni yok. firestore.rules dosyasındaki gönderi etkileşim kurallarını yayımla.`;
+  }
+  if (error?.code === "unavailable" || error?.code === "offline") {
+    return `${action} kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.`;
+  }
+  return `${action} işlemi başarısız (${error?.code || "bilinmeyen hata"}).`;
+}
+
+function createPostInteractions(postId) {
+  const interactions = document.createElement("section");
+  interactions.className = "post-interactions";
+  const actions = document.createElement("div");
+  actions.className = "post-interaction-actions";
+
+  const likeButton = document.createElement("button");
+  likeButton.className = "post-action like-button";
+  likeButton.type = "button";
+  likeButton.dataset.postLike = postId;
+  likeButton.setAttribute("aria-pressed", "false");
+  likeButton.disabled = true;
+  likeButton.textContent = "Beğen";
+  const likeCount = document.createElement("span");
+  likeCount.className = "post-interaction-count";
+  likeCount.dataset.likeCount = "";
+  likeCount.textContent = "...";
+
+  const commentsButton = document.createElement("button");
+  commentsButton.className = "post-action";
+  commentsButton.type = "button";
+  commentsButton.dataset.togglePostComments = postId;
+  commentsButton.setAttribute("aria-expanded", "false");
+  commentsButton.textContent = "Yorum yap";
+  const commentCount = document.createElement("span");
+  commentCount.className = "post-interaction-count";
+  commentCount.dataset.commentCount = "";
+  commentCount.textContent = "...";
+  actions.append(likeButton, likeCount, commentsButton, commentCount);
+
+  const status = document.createElement("p");
+  status.className = "post-interaction-status";
+  status.dataset.postInteractionStatus = "";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  status.hidden = true;
+
+  const commentsPanel = document.createElement("div");
+  commentsPanel.className = "post-comments-panel";
+  commentsPanel.id = `post-comments-${postId}`;
+  commentsPanel.dataset.postCommentsPanel = "";
+  commentsPanel.hidden = true;
+  commentsButton.setAttribute("aria-controls", commentsPanel.id);
+  const commentsList = document.createElement("div");
+  commentsList.className = "post-comment-list";
+  commentsList.dataset.postCommentList = "";
+  const form = document.createElement("form");
+  form.className = "post-comment-form";
+  form.dataset.postCommentForm = postId;
+  const input = document.createElement("textarea");
+  input.name = "body";
+  input.maxLength = 500;
+  input.rows = 2;
+  input.required = true;
+  input.placeholder = "Yorumunu yaz...";
+  input.setAttribute("aria-label", "Gönderi yorumu");
+  const submit = document.createElement("button");
+  submit.className = "post-action post-comment-submit";
+  submit.type = "submit";
+  submit.textContent = "Yorum gönder";
+  form.append(input, submit);
+  commentsPanel.append(commentsList, form);
+  interactions.append(actions, status, commentsPanel);
+  return interactions;
+}
+
+async function loadPostInteractionSummary(postId, card) {
+  if (!currentUser) {
+    return;
+  }
+  const likeButton = card.querySelector("[data-post-like]");
+  const likes = collection(db, "posts", postId, "likes");
+  const comments = collection(db, "posts", postId, "comments");
+
+  try {
+    const [likeCount, commentCount, userLike] = await Promise.all([
+      getCountFromServer(likes),
+      getCountFromServer(comments),
+      getDoc(doc(likes, currentUser.uid)),
+    ]);
+    if (!card.isConnected) {
+      return;
+    }
+    card.querySelector("[data-like-count]").textContent = String(likeCount.data().count);
+    card.querySelector("[data-comment-count]").textContent = String(commentCount.data().count);
+    const isLiked = userLike.exists();
+    likeButton.setAttribute("aria-pressed", String(isLiked));
+    likeButton.textContent = isLiked ? "Beğenildi" : "Beğen";
+  } catch (error) {
+    console.error("Firebase post interaction summary error:", error);
+    if (card.isConnected) {
+      setPostInteractionStatus(
+        card,
+        error?.code === "permission-denied"
+          ? "Beğeni ve yorumları okumak için firestore.rules etkileşim kurallarını yayımla."
+          : "Beğeni ve yorum sayıları yüklenemedi. Bağlantını kontrol et.",
+        "error",
+      );
+    }
+  } finally {
+    if (card.isConnected) {
+      likeButton.disabled = false;
+    }
+  }
+}
+
+function renderPostComments(postId, card, commentDocuments) {
+  const commentsList = card.querySelector("[data-post-comment-list]");
+  const fragment = document.createDocumentFragment();
+  const comments = [...commentDocuments].reverse();
+  if (!comments.length) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.className = "post-comments-empty";
+    emptyMessage.textContent = "Henüz yorum yok. İlk yorumu sen yaz.";
+    fragment.append(emptyMessage);
+  }
+
+  comments.forEach((commentDocument) => {
+    const comment = commentDocument.data();
+    const entry = document.createElement("article");
+    entry.className = "post-comment";
+    const details = document.createElement("div");
+    details.className = "post-comment-details";
+    const identity = document.createElement("div");
+    identity.className = "post-comment-identity";
+    const avatar = document.createElement("span");
+    avatar.className = "avatar post-comment-avatar";
+    const initials = document.createElement("span");
+    const authorNameText = comment.authorName || "Yoldaş sürücüsü";
+    initials.textContent = authorNameText
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0] || "")
+      .join("")
+      .toLocaleUpperCase("tr-TR") || "Y";
+    avatar.append(initials);
+    if (comment.authorPhotoUrl) {
+      const image = document.createElement("img");
+      image.className = "avatar-image";
+      image.src = comment.authorPhotoUrl;
+      image.alt = "";
+      avatar.append(image);
+      initials.hidden = true;
+    }
+
+    const authorIdentity = document.createElement("div");
+    authorIdentity.className = "post-comment-author";
+    const author = document.createElement(comment.authorId ? "a" : "strong");
+    if (comment.authorId) {
+      author.className = "profile-name-link";
+      author.href = `profile.html?uid=${encodeURIComponent(comment.authorId)}`;
+    }
+    author.textContent = authorNameText;
+    authorIdentity.append(author);
+    if (comment.authorId) {
+      const username = document.createElement("small");
+      username.className = "post-comment-username";
+      username.textContent = comment.authorUsername
+        ? `@${comment.authorUsername}`
+        : "Kullanıcı adı yükleniyor...";
+      authorIdentity.append(username);
+      getPublicUsername(comment.authorId).then((publicUsername) => {
+        if (!username.isConnected) return;
+        username.textContent =
+          `@${comment.authorUsername || publicUsername || `surucu_${comment.authorId.slice(0, 8)}`}`;
+      });
+    }
+    identity.append(avatar, authorIdentity);
+    const date = document.createElement("small");
+    date.textContent = formatPostDate(comment.createdAt);
+    const body = document.createElement("p");
+    body.textContent = comment.body || "";
+    details.append(identity, date, body);
+    entry.append(details);
+
+    if (comment.authorId === currentUser?.uid || canModeratePosts) {
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "post-action post-comment-delete";
+      deleteButton.type = "button";
+      deleteButton.dataset.deletePostComment = commentDocument.id;
+      deleteButton.dataset.postId = postId;
+      deleteButton.textContent = "Sil";
+      entry.append(deleteButton);
+    }
+    fragment.append(entry);
+  });
+
+  if (commentDocuments.length === 50) {
+    const limitMessage = document.createElement("p");
+    limitMessage.className = "post-comments-limit";
+    limitMessage.textContent = "Son 50 yorum gösteriliyor.";
+    fragment.append(limitMessage);
+  }
+  commentsList.replaceChildren(fragment);
+}
+
+async function loadPostComments(postId, card) {
+  const comments = collection(db, "posts", postId, "comments");
+  const status = card.querySelector("[data-post-interaction-status]");
+  const commentsList = card.querySelector("[data-post-comment-list]");
+  commentsList.textContent = "Yorumlar yükleniyor...";
+  setPostInteractionStatus(card, "Yorumlar yükleniyor.", "info");
+
+  try {
+    const snapshot = await getDocs(query(comments, orderBy("createdAt", "desc"), limit(50)));
+    if (!card.isConnected) {
+      return false;
+    }
+    renderPostComments(postId, card, snapshot.docs);
+    card.querySelector("[data-post-comments-panel]").dataset.loaded = "true";
+    status.hidden = true;
+    try {
+      const count = await getCountFromServer(comments);
+      if (card.isConnected) {
+        card.querySelector("[data-comment-count]").textContent = String(count.data().count);
+      }
+    } catch (countError) {
+      console.error("Firebase post comment count error:", countError);
+      if (card.isConnected) {
+        setPostInteractionStatus(card, "Yorumlar yüklendi; yorum sayısı yenilenemedi.", "error");
+      }
+    }
+    return true;
+  } catch (error) {
+    console.error("Firebase post comments load error:", error);
+    if (card.isConnected) {
+      commentsList.replaceChildren();
+      setPostInteractionStatus(
+        card,
+        error?.code === "permission-denied"
+          ? "Yorumları okumak için firestore.rules etkileşim kurallarını yayımla."
+          : "Yorumlar yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+        "error",
+      );
+    }
+    return false;
+  }
+}
+
+async function deletePostInteractionData(postId) {
+  for (const subcollectionName of ["likes", "comments"]) {
+    const subcollection = collection(db, "posts", postId, subcollectionName);
+    while (true) {
+      const snapshot = await getDocs(query(subcollection, limit(450)));
+      if (snapshot.empty) {
+        break;
+      }
+      const batch = writeBatch(db);
+      snapshot.docs.forEach((item) => batch.delete(item.ref));
+      await batch.commit();
+      if (snapshot.size < 450) {
+        break;
+      }
+    }
+  }
+}
+
+async function togglePostLike(button) {
+  if (!currentUser) {
+    showToast("Gönderileri beğenmek için oturum açmalısın.");
+    return;
+  }
+  const postId = button.dataset.postLike;
+  const card = button.closest(".shared-post-card");
+  const likeReference = doc(db, "posts", postId, "likes", currentUser.uid);
+  button.disabled = true;
+
+  try {
+    const isLiked = await runTransaction(db, async (transaction) => {
+      const likeSnapshot = await transaction.get(likeReference);
+      if (likeSnapshot.exists()) {
+        transaction.delete(likeReference);
+        return false;
+      }
+      transaction.set(likeReference, {
+        userId: currentUser.uid,
+        postOwnerId: card.dataset.postAuthorId,
+        createdAt: serverTimestamp(),
+      });
+      return true;
+    });
+    button.setAttribute("aria-pressed", String(isLiked));
+    button.textContent = isLiked ? "Beğenildi" : "Beğen";
+    try {
+      const count = await getCountFromServer(collection(db, "posts", postId, "likes"));
+      if (card.isConnected) {
+        card.querySelector("[data-like-count]").textContent = String(count.data().count);
+      }
+    } catch (countError) {
+      console.error("Firebase post like count error:", countError);
+      setPostInteractionStatus(card, "Beğeni kaydedildi; beğeni sayısı yenilenemedi.", "error");
+    }
+  } catch (error) {
+    console.error("Firebase post like error:", error);
+    setPostInteractionStatus(card, getPostInteractionErrorMessage(error, "Beğeni"), "error");
+  } finally {
+    if (button.isConnected) {
+      button.disabled = false;
+    }
+  }
+}
+
 function createSharedPost(item) {
   const post = item.data();
   const isGarageShare = post.postType === "garage";
   const card = document.createElement("article");
   card.className = "post-card shared-post-card";
   card.dataset.type = isGarageShare ? "bike" : "story";
+  card.dataset.postAuthorId = post.authorId;
   card.dataset.search = [
     post.authorName || "",
     post.caption || "",
@@ -150,11 +499,28 @@ function createSharedPost(item) {
 
   const author = document.createElement("div");
   author.className = "post-author";
-  const name = document.createElement("strong");
+  const name = document.createElement(post.authorId ? "a" : "strong");
+  if (post.authorId) {
+    name.className = "profile-name-link";
+    name.href = `profile.html?uid=${encodeURIComponent(post.authorId)}`;
+  }
   name.textContent = authorName;
   const meta = document.createElement("small");
-  meta.textContent = `${formatPostDate(post.createdAt)} · Topluluk paylaşımı`;
-  author.append(name, meta);
+  meta.textContent = post.postType === "garage"
+    ? `${formatPostDate(post.createdAt)} · Garajından paylaşım`
+    : `${formatPostDate(post.createdAt)} · Topluluk paylaşımı`;
+  author.append(name);
+  if (post.authorId) {
+    const username = document.createElement("small");
+    username.className = "post-username";
+    username.textContent = post.authorUsername ? `@${post.authorUsername}` : "Kullanıcı adı yükleniyor...";
+    author.append(username);
+    getPublicUsername(post.authorId).then((publicUsername) => {
+      if (!username.isConnected) return;
+      username.textContent = `@${post.authorUsername || publicUsername || `surucu_${post.authorId.slice(0, 8)}`}`;
+    });
+  }
+  author.append(meta);
 
   const label = document.createElement("span");
   label.className = `post-type-label${isGarageShare ? " post-type-bike" : ""}`;
@@ -182,6 +548,9 @@ function createSharedPost(item) {
     card.append(media);
     loadSharedPostMedia(post, media);
   }
+
+  card.append(createPostInteractions(item.id));
+  void loadPostInteractionSummary(item.id, card);
 
   if (post.authorId === currentUser?.uid || canModeratePosts) {
     const footer = document.createElement("div");
@@ -223,7 +592,11 @@ function createSharedRoute(item) {
     .toLocaleUpperCase("tr-TR");
   const author = document.createElement("div");
   author.className = "post-author";
-  const name = document.createElement("strong");
+  const name = document.createElement(route.ownerId ? "a" : "strong");
+  if (route.ownerId) {
+    name.className = "profile-name-link";
+    name.href = `profile.html?uid=${encodeURIComponent(route.ownerId)}`;
+  }
   name.textContent = authorName;
   const meta = document.createElement("small");
   meta.textContent = `${formatPostDate(route.createdAt)} · Rota paylaşımı`;
@@ -242,7 +615,18 @@ function createSharedRoute(item) {
   locations.textContent = `${route.start || "Başlangıç belirtilmedi"} → ${route.destination || "Varış belirtilmedi"}`;
   const details = document.createElement("p");
   details.className = "shared-route-details";
-  details.textContent = `${Number(route.distanceKm || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} km · ${route.durationMinutes || 0} dk · ${route.difficulty || "Orta"}`;
+  const distanceKm = Number(route.distanceKm || 0);
+  const durationMinutes = Number(route.durationMinutes || 0);
+  const savedAverageSpeed = Number(route.averageSpeedKmh);
+  const averageSpeedKmh = Number.isFinite(savedAverageSpeed) && savedAverageSpeed > 0
+    ? savedAverageSpeed
+    : durationMinutes > 0
+      ? Math.round((distanceKm * 60 / durationMinutes) * 10) / 10
+      : null;
+  const averageSpeedText = averageSpeedKmh == null
+    ? ""
+    : ` · Ort. ${averageSpeedKmh.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} km/sa`;
+  details.textContent = `${distanceKm.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} km · ${durationMinutes} dk${averageSpeedText} · ${route.difficulty || "Orta"}`;
 
   const footer = document.createElement("div");
   footer.className = "post-footer";
@@ -323,6 +707,60 @@ function listenForSharedRoutes() {
 }
 
 sharedFeedPosts.addEventListener("click", async (event) => {
+  const likeButton = event.target.closest("[data-post-like]");
+  if (likeButton) {
+    if (!likeButton.disabled) {
+      await togglePostLike(likeButton);
+    }
+    return;
+  }
+
+  const commentsButton = event.target.closest("[data-toggle-post-comments]");
+  if (commentsButton) {
+    const card = commentsButton.closest(".shared-post-card");
+    const commentsPanel = card.querySelector("[data-post-comments-panel]");
+    commentsPanel.hidden = !commentsPanel.hidden;
+    commentsButton.setAttribute("aria-expanded", String(!commentsPanel.hidden));
+    commentsButton.textContent = commentsPanel.hidden ? "Yorum yap" : "Yorumları gizle";
+    if (!commentsPanel.hidden) {
+      await loadPostComments(commentsButton.dataset.togglePostComments, card);
+    }
+    return;
+  }
+
+  const deleteCommentButton = event.target.closest("[data-delete-post-comment]");
+  if (deleteCommentButton) {
+    if (!currentUser || deleteCommentButton.disabled
+      || !window.confirm("Bu yorumu silmek istiyor musun?")) {
+      return;
+    }
+    const postId = deleteCommentButton.dataset.postId;
+    const card = deleteCommentButton.closest(".shared-post-card");
+    deleteCommentButton.disabled = true;
+    try {
+      await deleteDoc(doc(
+        db,
+        "posts",
+        postId,
+        "comments",
+        deleteCommentButton.dataset.deletePostComment,
+      ));
+      const commentsLoaded = await loadPostComments(postId, card);
+      setPostInteractionStatus(
+        card,
+        commentsLoaded
+          ? "Yorum silindi."
+          : "Yorum silindi ancak yorum listesi yenilenemedi.",
+        commentsLoaded ? "success" : "error",
+      );
+    } catch (error) {
+      console.error("Firebase post comment deletion error:", error);
+      setPostInteractionStatus(card, getPostInteractionErrorMessage(error, "Yorum silme"), "error");
+      deleteCommentButton.disabled = false;
+    }
+    return;
+  }
+
   const deleteButton = event.target.closest("[data-delete-post]");
   if (!deleteButton || !currentUser || deleteButton.disabled) {
     return;
@@ -337,18 +775,28 @@ sharedFeedPosts.addEventListener("click", async (event) => {
   deleteButton.disabled = true;
   try {
     await deleteDoc(doc(db, "posts", post.id));
+    let cleanupWarning = "";
+    try {
+      await deletePostInteractionData(post.id);
+    } catch (cleanupError) {
+      console.error("Firebase deleted post interactions cleanup error:", cleanupError);
+      cleanupWarning = "beğeni ve yorum verileri temizlenemedi.";
+    }
     if (post.mediaPath) {
       try {
         await deleteObject(ref(storage, post.mediaPath));
       } catch (cleanupError) {
         if (cleanupError?.code !== "storage/object-not-found") {
           console.error("Firebase deleted post media cleanup error:", cleanupError);
-          showToast("Gönderi silindi; medya dosyası temizlenemedi. Storage kurallarını kontrol et.");
-          return;
+          cleanupWarning = cleanupWarning
+            ? `${cleanupWarning} Medya dosyası da temizlenemedi.`
+            : "medya dosyası temizlenemedi. Storage kurallarını kontrol et.";
         }
       }
     }
-    showToast("Gönderi silindi.");
+    showToast(cleanupWarning
+      ? `Gönderi silindi; ${cleanupWarning}`
+      : "Gönderi silindi.");
   } catch (error) {
     console.error("Firebase post deletion error:", error);
     const message = error?.code === "permission-denied"
@@ -356,6 +804,61 @@ sharedFeedPosts.addEventListener("click", async (event) => {
       : `Gönderi silinemedi (${error?.code || "bilinmeyen hata"}). Firebase bağlantısını ve kuralları kontrol et.`;
     showToast(message);
     deleteButton.disabled = false;
+  }
+});
+
+sharedFeedPosts.addEventListener("submit", async (event) => {
+  const form = event.target.closest("[data-post-comment-form]");
+  if (!form) {
+    return;
+  }
+  event.preventDefault();
+  if (!currentUser) {
+    showToast("Yorum yapmak için oturum açmalısın.");
+    return;
+  }
+
+  const postId = form.dataset.postCommentForm;
+  const card = form.closest(".shared-post-card");
+  const body = form.querySelector('textarea[name="body"]').value.trim();
+  const authorName = (
+    currentUser.displayName
+    || currentUser.email?.split("@")[0]
+    || "Yoldaş sürücüsü"
+  ).trim().slice(0, 80) || "Yoldaş sürücüsü";
+  if (!body || body.length > 500) {
+    setPostInteractionStatus(card, "Yorum 1-500 karakter arasında olmalı.", "error");
+    return;
+  }
+
+  const submitButton = form.querySelector('[type="submit"]');
+  submitButton.disabled = true;
+  setPostInteractionStatus(card, "Yorum gönderiliyor...", "info");
+  try {
+    await setDoc(doc(collection(db, "posts", postId, "comments")), {
+      authorId: currentUser.uid,
+      postOwnerId: card.dataset.postAuthorId,
+      authorName,
+      authorPhotoUrl: (currentUser.photoURL || "").slice(0, 2048),
+      body,
+      createdAt: serverTimestamp(),
+    });
+    form.reset();
+    const commentsLoaded = await loadPostComments(postId, card);
+    setPostInteractionStatus(
+      card,
+      commentsLoaded
+        ? "Yorum eklendi."
+        : "Yorum eklendi ancak yorum listesi yenilenemedi.",
+      commentsLoaded ? "success" : "error",
+    );
+  } catch (error) {
+    console.error("Firebase post comment creation error:", error);
+    setPostInteractionStatus(card, getPostInteractionErrorMessage(error, "Yorum gönderme"), "error");
+  } finally {
+    if (submitButton.isConnected) {
+      submitButton.disabled = false;
+    }
   }
 });
 
@@ -659,7 +1162,11 @@ onAuthStateChanged(
 
     currentUser = user;
     setUserDetails(user);
+    syncPublicProfile(user).catch((error) => {
+      console.error("Firebase public profile sync error:", error);
+    });
     initAccountMenu(user);
+    initProfileMenu(user);
     body.classList.remove("auth-pending");
     try {
       canModeratePosts = await isAdminUser(user, true);
@@ -669,16 +1176,11 @@ onAuthStateChanged(
     }
     listenForSharedPosts();
     listenForSharedRoutes();
-    onSnapshot(
-      collection(db, "users", user.uid, "motorcycles"),
-      (snapshot) => {
-        document.querySelector("#garage-count").textContent = String(snapshot.size);
-      },
-      (error) => {
-        console.error("Firestore home garage count listener error:", error);
-        showToast("Garaj sayısı alınamadı. Firestore ayarlarını kontrol et.");
-      },
-    );
+    listenForFeaturedRoute();
+    listenForRightRailPopularDrivers();
+    listenForRightRailCommunities(user);
+    listenForRightRailGarage(user);
+    listenForRightRailRoutes(user);
   },
   (error) => {
     console.error("Firebase Authentication state error:", error);
@@ -705,20 +1207,6 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     feedSearch.focus();
   }
-});
-
-document.querySelectorAll(".like-button, .bookmark-button").forEach((button) => {
-  button.addEventListener("click", () => {
-    const isPressed = button.getAttribute("aria-pressed") === "true";
-    button.setAttribute("aria-pressed", String(!isPressed));
-
-    if (button.classList.contains("like-button")) {
-      const count = button.querySelector(".like-count");
-      count.textContent = String(Number(count.textContent) + (isPressed ? -1 : 1));
-    } else {
-      showToast(isPressed ? "Kaydedilenlerden çıkarıldı." : "Kaydedilenlere eklendi.");
-    }
-  });
 });
 
 document.querySelectorAll("[data-demo-action]").forEach((button) => {

@@ -14,44 +14,41 @@
     <div class="app-layout" id="app">
       <main class="content">
         <div class="main-column">
-          <header class="page-intro">
+          <header class="page-intro community-page-intro">
             <p class="section-eyebrow">BİRLİKTE DAHA GÜZEL</p>
             <h1>Topluluklar</h1>
             <p>Benzer motosikletleri süren, aynı yolları seven sürücülerle bir araya gel.</p>
+            <a class="page-button" href="my-communities.html">Kendi topluluğunu oluştur</a>
           </header>
-          <div class="page-notice"><strong>Topluluklar:</strong> Yönetici panelinde oluşturulan topluluklar bu listede yer alır.</div>
           <div class="page-notice" id="communities-status" role="status" aria-live="polite" hidden></div>
-          <section class="page-grid" id="managed-communities" aria-label="Yönetilen topluluklar" hidden></section>
-          <section class="page-grid" aria-label="Örnek topluluklar">
-            <article class="community-card">
-              <div class="community-card-top"><span class="community-art">K</span><div><h2>Karadeniz Sürücüleri</h2><p>Karadeniz yollarında birlikte sürüş ve keşif.</p></div></div>
-              <div class="community-meta"><span>1.2 bin sürücü</span><button class="page-button page-button-secondary" type="button" data-demo-action="Topluluğa katılma">Katıl</button></div>
-            </article>
-            <article class="community-card">
-              <div class="community-card-top"><span class="community-art">V</span><div><h2>Virajın Peşinde</h2><p>Virajlı yolları seven sürücüler için.</p></div></div>
-              <div class="community-meta"><span>846 sürücü</span><button class="page-button page-button-secondary" type="button" data-demo-action="Topluluğa katılma">Katıl</button></div>
-            </article>
-            <article class="community-card">
-              <div class="community-card-top"><span class="community-art">T</span><div><h2>Tur & Kamp</h2><p>Uzun yol, kamp ve hafta sonu buluşmaları.</p></div></div>
-              <div class="community-meta"><span>532 sürücü</span><button class="page-button page-button-secondary" type="button" data-demo-action="Topluluğa katılma">Katıl</button></div>
-            </article>
-            <article class="community-card">
-              <div class="community-card-top"><span class="community-art">Ş</span><div><h2>Şehir İçi Sürüş</h2><p>Şehirde motosiklet kullananların dayanışması.</p></div></div>
-              <div class="community-meta"><span>318 sürücü</span><button class="page-button page-button-secondary" type="button" data-demo-action="Topluluğa katılma">Katıl</button></div>
-            </article>
+          <section class="communities-list" aria-label="Topluluk listesi">
+            <div class="communities-list-heading">
+              <div>
+                <p class="section-eyebrow">KEŞFET</p>
+                <h2>Tüm topluluklar</h2>
+              </div>
+              <div class="communities-list-actions">
+                <span id="communities-count">0 topluluk</span>
+              </div>
+            </div>
+            <label class="community-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="community-search" type="search" placeholder="Topluluk adı, kategori veya açıklama ara" aria-label="Topluluklarda ara" autocomplete="off" />
+            </label>
+            <div class="page-grid" id="managed-communities" hidden></div>
+            <div class="communities-empty" id="communities-no-results" hidden>
+              <span>⌕</span>
+              <strong>Aramana uygun topluluk yok</strong>
+              <p>Başka bir ad veya kategori deneyebilirsin.</p>
+            </div>
+            <div class="communities-empty" id="communities-empty" hidden>
+              <span>◎</span>
+              <strong>Henüz topluluk yok</strong>
+              <p>İlk sürüş grubunu oluşturup yol arkadaşlarını davet edebilirsin.</p>
+              <a class="page-button page-button-secondary" href="my-communities.html">Topluluk oluştur</a>
+            </div>
           </section>
         </div>
-        <aside class="right-column" aria-label="Topluluk bilgileri">
-          <section class="side-card garage-card">
-            <div class="side-card-heading"><div><p class="section-eyebrow">YENİ YOL ARKADAŞLARI</p><h2>Akışa göz at</h2></div><span class="side-card-icon">✳</span></div>
-            <p>Topluluk üyelerinin rota ve sürüş hikâyeleri akışta buluşacak.</p>
-            <a class="text-link" href="index.html">Topluluk akışı <span>↗</span></a>
-          </section>
-          <section class="side-card garage-card">
-            <div class="side-card-heading"><div><p class="section-eyebrow">KENDİ GRUBUN</p><h2>Topluluk kur</h2></div><span class="side-card-icon">＋</span></div>
-            <p>Topluluk oluşturma ve yönetim araçları yakında eklenecek.</p>
-          </section>
-        </aside>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </div>

@@ -363,17 +363,42 @@ form > label,
 
 .panel-footer {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  color: #74786e;
-  font-size: 8px;
-  letter-spacing: 1px;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff0b;
 }
 
-.panel-footer span:last-child {
-  color: #a4a79d;
-  font-weight: 400;
-  letter-spacing: 0.2px;
+.panel-footer-brand {
+  font-size: 16px;
+}
+
+.panel-footer-brand .brand-mark {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+}
+
+.panel-footer-brand .brand-mark svg {
+  width: 25px;
+}
+
+.panel-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.panel-footer-links a {
+  color: #969b8f;
+  font-size: 10px;
+  text-decoration: none;
+}
+
+.panel-footer-links a:hover {
+  color: var(--accent);
 }
 
 .story-panel {
@@ -538,7 +563,19 @@ h2 em {
   }
 
   .panel-footer {
-    font-size: 7px;
+    gap: 10px;
+  }
+
+  .panel-footer-brand {
+    font-size: 14px;
+  }
+
+  .panel-footer-links {
+    gap: 8px 12px;
+  }
+
+  .panel-footer-links a {
+    font-size: 9px;
   }
 
   .story-panel {
